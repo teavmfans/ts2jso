@@ -12,6 +12,8 @@ final class TypeMap {
     final Lowering x;
     final Decls decls;
     final Unions unions;
+    /** Whether the numbers of the declaration at hand are int. */
+    boolean whole;
 
     TypeMap(Lowering x, Decls decls) {
         this.x = x;
@@ -19,13 +21,22 @@ final class TypeMap {
         this.unions = new Unions(this);
     }
 
+    /** Does something with the rule for numbers that holds for a declaration. */
+    void numbersOf(Runnable action, String... ids) {
+        var before = whole;
+        whole = decls.rules.whole(ids);
+        try { action.run(); } finally { whole = before; }
+    }
+
+    JType number() { return whole ? INT : DOUBLE; }
+
     Read read(TsType t, boolean optional, Place p) {
         var n = x.norm(t);
-        var missing = optional || n.isUndefined();
+        var missing = optional || n.isUndefined() || n.single() && Ts.isTop(n.first());
         if (n.types().isEmpty()) return new Read(VOID, null);
         var simple = primitive(n.types());
         if (STRING.equals(simple)) return new Read(STRING, missing ? Read.JS + ".str(%s)" : null);
-        if (DOUBLE.equals(simple)) return n.isNull() || missing ? new Read(BOXED_DOUBLE, Read.JS + ".num(%s)") : new Read(DOUBLE, null);
+        if (DOUBLE.equals(simple)) return !n.isNull() && !missing ? new Read(number(), null) : whole ? new Read(BOXED_INT, Read.JS + ".integer(%s)") : new Read(BOXED_DOUBLE, Read.JS + ".num(%s)");
         if (BOOLEAN.equals(simple)) return n.isNull() || missing ? new Read(BOXED_BOOLEAN, Read.JS + ".bool(%s)") : new Read(BOOLEAN, null);
         if (!n.single()) {
             var u = unions.type(n, p);
@@ -54,11 +65,18 @@ final class TypeMap {
             else out.merge(java.erased(), open(java), (a, b) -> a.equals(b) ? a : JType.of(a.name(), a.args().stream().map(_ -> ANY_ARG).toList()));
         });
         if (n.isNull() && out.values().stream().allMatch(JType::isPrimitive)) x.note("null-parameter");
-        return List.copyOf(out.values());
+        return DOUBLE.equals(primitive(n.types())) ? List.of(number()) : List.copyOf(out.values());
     }
 
-    /** Promise<any> as a parameter takes a promise of whatever: JSPromise<?>, since JSPromise<JSObject> would refuse a JSPromise<Response>. */
-    static JType open(JType t) { return t.args().contains(JS) ? JType.of(t.name(), t.args().stream().map(a -> a.equals(JS) ? ANY_ARG : a).toList()) : t; }
+    /**
+     * Promise<any> as a parameter takes a promise of whatever: JSPromise<?>, since JSPromise<JSObject> would refuse a JSPromise<Response>.
+     * The same one level down: a list of Plugin<any> takes a list of any plugins, JSArrayReader<? extends Plugin<?>>.
+     */
+    static JType open(JType t) {
+        return t.args().stream().noneMatch(TypeMap::holdsAny) ? t : JType.of(t.name(), t.args().stream().map(a -> a.equals(JS) ? ANY_ARG : holdsAny(a) ? JType.anyOf(open(a)) : a).toList());
+    }
+
+    static boolean holdsAny(JType t) { return t.equals(JS) || t.args().stream().anyMatch(TypeMap::holdsAny); }
 
     boolean isHandlerObject(TsType t) { return x.kind(t) == Kind.INTERFACE && x.members(t).stream().allMatch(MMethod.class::isInstance); }
 
@@ -82,6 +100,7 @@ final class TypeMap {
         }
         var r = reference(n.first(), p);
         if (!decls.isFunctor(r)) return r;
+        decls.converted(r, p.pkg());
         x.note("function-in-type-argument");
         return JS_FUNCTION;
     }
@@ -119,6 +138,7 @@ final class TypeMap {
         }
         var lib = LibTypes.get(r.name());
         if (lib == null) { x.note("unresolved:" + r.name()); return JS; }
+        if (lib.nearest()) x.note("nearest-lib-type");
         var first = r.name().equals("Record") ? 1 : 0;
         return JType.of(lib.java(), IntStream.range(0, lib.arity()).mapToObj(i -> arg(Ts.arg(r, first + i), p)).toList());
     }

@@ -22,6 +22,8 @@ public final class MemberPatch {
     /** The member's real name in JavaScript, when the declarations have it wrong. */
     public MemberPatch runtimeName(String name) { return put(Rules.RUNTIME_NAME, name); }
 
+    /** Its numbers can have fractions, in a library whose numbers are otherwise whole. */
+    public MemberPatch fractions() { return put(Rules.FRACTIONS, "true"); }
     /** The report's remark on this declaration was looked at, and what was generated is fine as it is. */
     public MemberPatch accept(String why) { return put(Rules.ACCEPT, why); }
 

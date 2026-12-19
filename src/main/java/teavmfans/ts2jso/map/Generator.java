@@ -10,29 +10,52 @@ import teavmfans.ts2jso.scope.*;
 
 /** From a library's TypeScript declarations to its Java types. */
 public final class Generator {
+    /** One wrapper for each function, so that a listener can be taken away again. */
+    static final String FILL = "if (!f) return f; if (!f.$filled) f.$filled = function() { var a = []; for (var i = 0; i < %d || i < arguments.length; i++) a.push(arguments[i] === undefined ? null : arguments[i]); return f.apply(this, a); }; return f.$filled;";
+
     final Program program;
     final Lowering x;
-    final Report report = new Report();
+    final Ids ids;
+    final Report report;
     final DeclMap map;
 
-    public Generator(String root, List<TsDecl> declarations, Rules rules) {
-        this.program = Program.of(declarations);
+    /** One library that comes from no package. */
+    public Generator(String root, List<TsDecl> declarations, Rules rules) { this(List.of(Library.of(root, declarations)), rules); }
+
+    /** @param libraries in the order to make them in: what others import comes first, the packages the run is for last */
+    public Generator(List<Library> libraries, Rules rules) {
+        this.program = Program.of(libraries);
         this.x = new Lowering(program, rules.kept());
-        this.map = new DeclMap(root, x, rules, report);
+        this.ids = new Ids(own());
+        this.report = new Report(ids);
+        this.map = new DeclMap(x, rules, report);
     }
 
     public Report report() { return report; }
     public Program program() { return program; }
+    List<Library> own() { return program.libraries().stream().filter(Library::own).toList(); }
 
+    /** The Java types of the packages the run is for. */
     public List<JDecl> run() {
-        var scopes = program.scopes();
+        for (var group : program.libraries().stream().collect(Collectors.groupingBy(Library::binding, LinkedHashMap::new, Collectors.toList())).values()) run(group);
+        for (var l : report.lines()) if (!l.reasons().isEmpty()) l.accepted(map.decls.rules.accepted(ids.full(l.id())));
+        return own().stream().flatMap(l -> decls(l).stream()).sorted(Comparator.comparing(JDecl::fullName)).toList();
+    }
+
+    public List<JDecl> decls(Library lib) {
+        return map.decls.byName.values().stream().filter(d -> map.decls.library(d.pkg()) == lib).sorted(Comparator.comparing(JDecl::fullName)).toList();
+    }
+
+    /** The packages of one binding. Those of another binding are made as that binding makes them, so that every name is the one it has there. */
+    void run(List<Library> group) {
+        map.decls.current = group.getFirst();
+        report.muted(!group.getFirst().own());
+        var scopes = group.stream().flatMap(l -> program.scopes(l).stream()).toList();
         for (var s : scopes) for (var sym : s.symbols()) if (!skipped(sym)) declare(sym);
         map.decls.fillAll();
         scopes.forEach(new Statics(map)::run);
         map.decls.fillAll();
-        functions();
-        for (var l : report.lines()) if (!l.reasons().isEmpty()) l.accepted(map.decls.rules.accepted(l.id()));
-        return map.decls.byName.values().stream().sorted(Comparator.comparing(JDecl::fullName)).toList();
+        group.forEach(this::functions);
     }
 
     boolean skipped(Symbol s) {
@@ -49,7 +72,7 @@ public final class Generator {
                 var made = new JType[1];
                 var alias = s.first(teavmfans.ts2jso.ast.DTypeAlias.class);
                 var notes = x.collecting(() -> {
-                    made[0] = map.decls.types.unions.type(x.norm(Ts.ref(s.id())), new Place(map.decls.pkg(s.scope()), Names.type(s.name()), vars, null));
+                    made[0] = map.decls.types.unions.type(x.norm(Ts.ref(s.id())), new Place(Names.pkg(s.scope()), Names.type(s.scope().shownName(s.name())), vars, null));
                     if (made[0] == null) x.note("union-no-test");
                 });
                 report.add(s.id(), notes, Ts.text(alias.type()), made[0] == null ? List.of() : List.of(made[0].name()), alias.line());
@@ -63,14 +86,17 @@ public final class Generator {
     }
 
     /** TeaVM turns a lambda into a function only where the parameter has the lambda's own type, so each such type gets its conversion here. */
-    void functions() {
-        if (map.decls.passedFunctors.isEmpty()) return;
-        var d = new JDecl().id("(functions)").kind(DeclKind.STATICS).isAbstract(true).pkg(map.decls.root).name("Functions").doc("/** Java callbacks as JavaScript functions. */");
+    void functions(Library lib) {
+        var passed = new TreeSet<>(map.decls.passedFunctors.getOrDefault(lib.root(), new TreeSet<>()));
+        map.decls.byName.values().stream().filter(d -> d.kind() == DeclKind.FUNCTOR && map.decls.library(d.pkg()) == lib).forEach(d -> passed.add(d.fullName()));
+        if (passed.isEmpty()) return;
+        var d = new JDecl().id(lib.prefix() + "(functions)").kind(DeclKind.STATICS).isAbstract(true).pkg(lib.root()).name("Functions").doc("/** Java callbacks as JavaScript functions. */");
         map.decls.register(d, null);
-        for (var name : map.decls.passedFunctors) {
+        for (var name : passed) {
             var f = map.decls.byName.get(name);
+            if (map.decls.library(f.pkg()) == lib) f.converter(d.fullName());
             var type = JType.of(name, f.typeVars().stream().map(_ -> JType.ANY_ARG).toList());
-            d.methods().add(new JMethod().kind(MethodKind.CALL).name("of").jsName("of").isStatic(true).returns(JType.JS).params(List.of(JParam.of("f", type))).script("return f;"));
+            d.methods().add(new JMethod().kind(MethodKind.CALL).name("of").jsName("of").isStatic(true).returns(JType.JS_FUNCTION).params(List.of(JParam.of("f", type))).script(f.fillsUpTo() == null ? "return f;" : FILL.formatted(f.fillsUpTo())));
         }
     }
 
@@ -81,6 +107,7 @@ public final class Generator {
             out.add(owner + " " + d.kind().name().toLowerCase() + Stream.concat(Stream.ofNullable(d.superClass()), d.interfaces().stream()).map(JType::shortText).collect(Collectors.joining(", ", " : ", "")).replaceAll(" : $", ""));
             d.methods().stream().filter(m -> !m.isPrivate()).forEach(m -> out.add(m.apiText(owner)));
             d.cases().forEach(c -> out.add(owner + "." + c.name() + "(" + c.type().shortText() + ")"));
+            if (d.converter() != null) out.add(owner + ".js(" + d.type().shortText() + "): JSFunction static");
             d.constants().forEach(c -> out.add(owner + "." + c.name() + " = " + c.value()));
         }
         return String.join("\n", out) + "\n";

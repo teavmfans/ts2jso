@@ -27,7 +27,7 @@ public final class JavaPrinter {
         return "package " + d.pkg() + ";\n\n" + lines + (lines.isEmpty() ? "" : "\n") + body;
     }
 
-    String doc() { return Javadoc.of(d.doc(), d.line() == null ? null : d.id() + ", line " + d.line() + " of the TypeScript declarations.", ""); }
+    String doc() { return Javadoc.of(d.doc(), d.line() == null ? null : teavmfans.ts2jso.lower.Ts.plain(d.id()) + ", line " + d.line() + " of the TypeScript declarations.", ""); }
 
     String annotations() {
         var out = new StringBuilder();
@@ -67,6 +67,10 @@ public final class JavaPrinter {
             out.append("    static ").append(vars).append(vars.isEmpty() ? "" : " ").append(self).append(" create() { return ").append(use("org.teavm.jso.core.JSObjects")).append(".create(); }\n");
         }
         d.methods().forEach(m -> out.append(method(m)));
+        if (d.converter() != null) {
+            var vars = typeVars(d.typeVars());
+            out.append("\n    /** A lambda as a JavaScript function, for the places that take any function. */\n    static ").append(vars).append(vars.isEmpty() ? "" : " ").append(use("org.teavm.jso.core.JSFunction")).append(" js(").append(imports.use(d.type())).append(" f) { return ").append(use(d.converter())).append(".of(f); }\n");
+        }
         return out.toString();
     }
 

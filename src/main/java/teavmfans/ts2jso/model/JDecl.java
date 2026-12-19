@@ -22,6 +22,10 @@ public final class JDecl extends JDecl_A {
     List<JType> interfaces = new ArrayList<>();
     List<JMethod> methods = new ArrayList<>();
     List<JCase> cases = new ArrayList<>();
+    /** A callback type with parameters that JavaScript may leave out: how many there are in all. Java gets null for those. */
+    Integer fillsUpTo;
+    /** A callback type that can be turned into a JavaScript function: the class that does it. */
+    String converter;
     JType constantType = JType.STRING;
     List<JConstant> constants = new ArrayList<>();
     String doc;

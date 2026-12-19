@@ -16,10 +16,10 @@ final class DeclMap {
     final Decls decls;
     final Map<String, Set<String>> headNotes = new HashMap<>();
 
-    DeclMap(String root, Lowering x, Rules rules, Report report) {
+    DeclMap(Lowering x, Rules rules, Report report) {
         this.x = x;
         this.report = report;
-        this.decls = new Decls(root, x, rules, this);
+        this.decls = new Decls(x, rules, this);
     }
 
     void declare(JDecl d, Symbol s, Place p) {
@@ -50,6 +50,7 @@ final class DeclMap {
             heritage.dropClashingParents(parts);
             d.data(heritage.isData(parts));
             new MemberMap(this, d, p).run(parts);
+            if (d.kind() == DeclKind.CLASS || d.data()) new Inheritance(decls, d).narrowSelf();
             if (d.kind() == DeclKind.CLASS && !d.isAbstract()) new Inheritance(decls, d).implementMissing();
         }));
         report.add(d.id(), notes, null, List.of(d.fullName()), d.line());
@@ -70,10 +71,17 @@ final class DeclMap {
     /** A function type: an interface with one method, which a lambda implements. */
     void callback(JDecl d, TFunction f, JMethod m, Set<String> notes) {
         d.methods().add(m.id(d.id()));
+        if (f.params().stream().anyMatch(a -> !a.rest() && (a.optional() || x.norm(a.type()).isUndefined()))) d.fillsUpTo(m.params().size());
         report.add(d.id(), notes, Ts.text(f), List.of(d.fullName()), d.line());
     }
 
     JMethod callbackMethod(TFunction f, Place p) {
+        var made = new JMethod[1];
+        decls.types.numbersOf(() -> made[0] = callback(f, p), decls.localId(p.pkg(), p.path()));
+        return made[0];
+    }
+
+    JMethod callback(TFunction f, Place p) {
         var params = new ArrayList<JParam>();
         for (var a : f.params()) {
             if (a.name().equals("this")) continue;
@@ -89,7 +97,7 @@ final class DeclMap {
         var n = x.norm(t);
         var r = decls.types.read(t, optional, p);
         if (r.glue() == null || r.type().equals(JType.JS)) return r.type().equals(JType.VOID) ? JType.JS : r.type();
-        if (n.single() && TypeMap.primitive(n.types()) == null) { x.note("undefined-in-callback"); return r.type(); }
+        if (n.single() && TypeMap.primitive(n.types()) == null) return r.type();
         x.note(n.single() || TypeMap.primitive(n.types()) != null ? "undefined-in-callback" : "union-in-callback");
         return JType.JS;
     }
@@ -101,7 +109,8 @@ final class DeclMap {
         var promise = n.types().stream().filter(u -> Ts.isRef(u, "Promise")).findFirst().orElse(null);
         if (promise != null) return n.single() && n.missing() ? JType.of("org.teavm.jso.core.JSPromise", JType.ANY_ARG) : decls.types.reference(promise, p);
         var simple = TypeMap.primitive(n.types());
-        if (simple != null) return simple;
+        if (JType.DOUBLE.equals(simple) && (n.isNull() || n.isUndefined())) { x.note("undefined-in-callback"); return JType.JS_NUMBER; }
+        if (simple != null) return simple.equals(JType.DOUBLE) ? decls.types.number() : simple;
         if (n.single()) return decls.types.reference(n.first(), p);
         x.note("union-in-callback");
         return JType.JS;

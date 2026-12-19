@@ -4,17 +4,23 @@
 
 [TeaVM](https://teavm.org) compiles Java to JavaScript and WebAssembly. Java code reaches JavaScript through [JSO](https://teavm.org/docs/runtime/jso.html) interfaces, and those are written by hand: TeaVM's own `jso-apis` module is 269 hand-written files, and every library outside it means writing more. Almost every JavaScript library already describes its API in a `.d.ts` file. ts2jso reads those files and writes the Java, the way `jextract` writes Java bindings from C headers.
 
-Status, December 2026: it works for its first library, `@cloudflare/workers-types`, and a complete Cloudflare Worker has been written in Java on the result. Nothing is published yet.
+Status, December 2026: it works for Cloudflare Workers and for ProseMirror, the rich-text editor toolkit, and a Cloudflare Worker written in Java on the result is in production. The bindings are in [teavmfans/bindings](https://github.com/teavmfans/bindings), with snapshots on Maven Central; there is no release yet.
 
-## What the first library shows
+## What the first two libraries show
 
-`@cloudflare/workers-types` is 18,586 lines of declarations: classes, options objects, unions, overloads, streams, crypto, WebSockets, SQL, modules and a good deal of type arithmetic.
+**Cloudflare Workers.** `@cloudflare/workers-types` is 18,586 lines of declarations: classes, options objects, unions, overloads, streams, crypto, WebSockets, SQL, modules and a good deal of type arithmetic.
 
-- 7,642 declarations and members: 7,021 generated as declared, 583 simplified, 38 left out, each with its reason in the report.
-- 1,657 Java files. `javac` compiles them at Java 21, and TeaVM accepts every one of their 11,696 methods.
+- 7,641 declarations and members: 7,020 generated as declared, 583 simplified, 38 left out, each with its reason in the report.
+- 1,656 Java files. `javac` compiles them at Java 21, and TeaVM accepts every one of their 12,500 methods.
 - In Cloudflare's own runtime, `workerd`, all 340 classes, functions and methods the binding names exist, and Java tests run inside a SQLite-backed Durable Object.
 - Two runs give byte-identical output.
 - A real worker with three Durable Objects, Google sign-in, sealed tokens, quotas in SQL, hibernating WebSockets and alarms, 1,645 lines of TypeScript, was rewritten in Java on this binding alone. It passes the same 35 contract tests as the original, gives the same answers to 269 ordinary and odd requests, and carries on with the storage the original left. It is larger (70 KB compressed against 16 KB), uses about the same CPU time, and needs no JavaScript written by hand.
+
+**ProseMirror**, an ordinary npm library: four packages that import each other, and the small `orderedmap` below them, 4,213 lines of declarations.
+
+- 948 declarations and members: 878 generated as declared, 52 simplified, 18 left out, all of them private.
+- All 289 names exist in the real packages, and 45 Java tests run against them: building documents, changing them, plugins with their own state, HTML in and out, and an editor on a page (happy-dom) whose nodes are drawn by Java.
+- The patches for it are four small classes: whole numbers are `int`, three types keep their type parameter, and six declarations get a better type.
 
 ## What you get
 
@@ -46,10 +52,10 @@ The shape is borrowed from [ScalablyTyped](https://scalablytyped.org/docs/encodi
 
 ## A binding project
 
-One folder per npm package holds what is specific to that package, and nothing else:
+`ts2jso init <npm package>` starts one. It is a folder that holds what is specific to that package, and nothing else:
 
 ```text
-binding.toml          the npm package, its exact version, the Java package, where the tests run
+binding.toml          the npm package, its exact version, the Java package, where the tests run (workerd or bun)
 binding.lock.json     npm's hash of the input, the digest of the output, the score, the releases
 patch/                what the general rules cannot know about this library
 src/main/java/        Java written by hand that ships beside the generated code, if any
@@ -67,6 +73,8 @@ ts2jso version <folder>   # the Maven version: <npm version>-<revision>
 ```
 
 `check` is the one command that says whether a binding is good: the generation runs and repeats itself exactly, `javac` and TeaVM accept all of it, every name exists in the real runtime, the tests pass, and the score is not worse than last time.
+
+A package that imports another one's types uses the binding of that package, from the folder beside it. The run makes the neighbour again and compares: the names must be exactly those the neighbour's own check passed. Packages that import each other in a circle share one artifact.
 
 ## A patch, for what the rules cannot know
 
@@ -123,9 +131,9 @@ dev/ts2jso --help
 
 ## Not done yet
 
-- Packages made of several `.d.ts` files that import each other, and types taken from other packages. `@cloudflare/workers-types` is one file that imports nothing.
+- Packages whose declarations are spread over several `.d.ts` files. Both libraries so far ship one file for each package.
 - TeaVM's WebAssembly GC backend. Everything here is for the JavaScript backend.
-- A published release.
+- A release; only snapshots are published.
 
 ## Prior art
 
@@ -140,8 +148,8 @@ ts2jso stands on what these projects learned. None of them targets TeaVM.
 
 ## Roadmap
 
-1. A second library, from an ordinary npm package with several files and dependencies.
-2. A first release on Maven Central.
+1. A first release on Maven Central.
+2. ts2jso as an installed command.
 3. Breadth: popular packages, with a published list of how much of each generates.
 4. TeaVM's WebAssembly GC backend.
 5. A large repository of bindings, one artifact per npm package. The measure of success: every JavaScript library that Scala.js and Kotlin/JS can use, available to Java, produced automatically.

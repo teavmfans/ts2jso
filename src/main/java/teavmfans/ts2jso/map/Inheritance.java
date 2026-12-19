@@ -53,7 +53,7 @@ final class Inheritance {
         var own = new HashMap<>(with);
         m.typeVars().forEach(own::remove);
         return new JMethod().id(m.id()).kind(m.kind()).name(m.name()).jsName(m.jsName()).typeVars(m.typeVars()).returns(fill(m.returns(), own))
-                .params(m.params().stream().map(p -> JParam.of(p.name(), fill(p.type(), own))).toList()).varargs(m.varargs()).isStatic(m.isStatic()).body(m.body()).doc(m.doc());
+                .params(m.params().stream().map(p -> JParam.of(p.name(), fill(p.type(), own))).toList()).varargs(m.varargs()).isStatic(m.isStatic()).body(m.body()).doc(m.doc()).self(m.self());
     }
 
     boolean isSubtype(JType a, JType b) {
@@ -62,6 +62,16 @@ final class Inheritance {
         if (b.equals(JType.JS)) return true;
         var d = decls.get(a);
         return d != null && parents(d).anyMatch(p -> isSubtype(p, b));
+    }
+
+    /** {@code replace(...): this} of a parent class, and the writers of a parent's options object, answer with this type here, so that calls chain. */
+    void narrowSelf() {
+        var own = d.methods().stream().map(JMethod::key).collect(Collectors.toSet());
+        for (var e : all().entrySet()) {
+            var m = e.getValue().method;
+            var owner = e.getValue().owner;
+            if (m.self() && !m.isStatic() && !own.contains(e.getKey()) && (d.data() ? owner.data() : !owner.isInterface())) d.methods().add(fill(m, Map.of("", JType.JS)).returns(d.type()).doc(null));
+        }
     }
 
     /** A class that can be made with new must have every method of its interfaces; TeaVM calls them by name. */

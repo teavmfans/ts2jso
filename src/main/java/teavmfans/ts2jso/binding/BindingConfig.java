@@ -13,6 +13,8 @@ public final class BindingConfig extends BindingConfig_A {
     /** The declaration file inside the package. */
     String types = "index.d.ts";
     @JsonProperty("package") String pkg;
+    /** Packages that this one imports and that import it back. Maven knows no circles, so they are in one artifact. */
+    List<NpmPackage> together = List.of();
     String group = "io.github.teavmfans";
     String artifact;
     String description;
@@ -22,17 +24,24 @@ public final class BindingConfig extends BindingConfig_A {
     List<String> allowed = List.of();
     /** What to start for the AI step with the runner "command"; {prompt} is the prompt file. */
     List<String> curationCommand = List.of();
-    /** Where the tests run: workerd or none. */
+    /** Where the tests run: workerd, bun or none. */
     String runtime = "none";
     String runtimeVersion;
+    /** bun only: the version of happy-dom that plays the browser in the tests; none when the library needs no document. */
+    String happyDomVersion;
     String compatibilityDate;
     List<String> compatibilityFlags = List.of();
     /** Names the test runtime lacks although the real service has them; not asked for. */
     List<String> notInTestRuntime = List.of();
 
     /** Settled once for every library: the generator's answer to these is the intended one. */
-    static final Set<String> ALWAYS_ALLOWED = Set.of("union-no-test", "union-in-type-argument", "union-in-callback", "undefined-in-callback", "rest-in-callback", "handler-object",
-            "class-value", "null-parameter", "parameter-widened", "tuple", "never", "symbol-member", "private", "protected", "absent-at-runtime");
+    static final Set<String> ALWAYS_ALLOWED = Set.of("union-no-test", "union-in-type-argument", "function-in-type-argument", "union-in-callback", "undefined-in-callback", "rest-in-callback", "handler-object",
+            "class-value", "not-exported", "nearest-lib-type", "null-parameter", "parameter-widened", "tuple", "never", "symbol-member", "private", "protected", "absent-at-runtime");
+
+    /** The packages of the binding, the one it is called after first. */
+    public List<NpmPackage> packages() {
+        return Stream.concat(Stream.of(new NpmPackage().npm(npm).version(version).types(types).pkg(pkg)), together.stream()).toList();
+    }
 
     public boolean allows(String reason) { return ALWAYS_ALLOWED.contains(reason) || allowed.contains(reason); }
 }

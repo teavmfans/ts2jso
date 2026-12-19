@@ -6,3 +6,8 @@ CLAUDE.md
 prp/
 .idea/
 *.iml
+.env
+*.key
+*.pem
+*.p12
+credentials.json

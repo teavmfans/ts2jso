@@ -35,7 +35,7 @@ final class Signatures {
         if (!a.rest()) return types.write(a.type(), p.at(name)).stream().map(t -> new Arg(name, t, null, false)).toList();
         var h = types.x.head(a.type());
         var element = h instanceof TArray x ? x.element() : h instanceof TRef r && !r.args().isEmpty() ? r.args().getFirst() : Ts.ANY;
-        var one = types.write(element, p.at(name));
+        var one = types.write(element, p.at(name)).stream().map(t -> t.equals(JType.INT) ? JType.DOUBLE : t).toList();
         return List.of(new Arg(name, one.size() == 1 && !types.decls.isFunctor(one.getFirst()) && !one.getFirst().isVariable() ? one.getFirst() : JType.JS, null, true));
     }
 

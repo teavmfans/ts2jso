@@ -8,22 +8,27 @@ import teavmfans.ts2jso.print.TypePrinter;
 final class Glue {
     static final String JS = Read.JS;
     final Decls decls;
+    /** The Java package of the library the methods are for. */
+    final String root;
 
     /** Where the target lives: an object, the class itself, or the global scope or module. */
     enum Target { OBJECT, CLASS, TOP }
 
-    Glue(Decls decls) { this.decls = decls; }
+    Glue(Decls decls, String root) {
+        this.decls = decls;
+        this.root = root;
+    }
 
     boolean isDirect(List<Arg> args, Read read) {
-        return read.glue() == null && args.stream().allMatch(a -> a.constant() == null && !isUnion(a.type()));
+        return read.glue() == null && args.stream().allMatch(a -> a.constant() == null && !isUnion(a.type()) && !decls.fillsMissing(a.type()));
     }
 
     boolean isUnion(JType t) { var d = decls.get(t); return d != null && d.kind() == DeclKind.UNION; }
 
     String value(String name, JType t) {
         if (!decls.isFunctor(t)) return JS + ".of(" + name + ")";
-        decls.passedFunctors.add(t.name());
-        return "{" + decls.root + ".Functions}.of(" + name + ")";
+        decls.converted(t, root);
+        return "{" + root + ".Functions}.of(" + name + ")";
     }
 
     static JMethod shape(List<Arg> args, Read read, Target target) {
@@ -69,8 +74,8 @@ final class Glue {
     /** A writer; with {@code self} it returns the object, so that writers chain. */
     JMethod writer(String jsName, String name, JType type, JType self) {
         var m = new JMethod().name(name).jsName(jsName).params(List.of(JParam.of("value", type)));
-        if (self == null && !isUnion(type)) return m.kind(MethodKind.SET);
+        if (self == null && !isUnion(type) && !decls.fillsMissing(type)) return m.kind(MethodKind.SET);
         var set = JS + ".set(this, " + TypePrinter.quote(jsName) + ", " + value("value", type) + ");";
-        return m.kind(MethodKind.GLUE).returns(self == null ? JType.VOID : self).body(self == null ? set : set + " return this;");
+        return m.kind(MethodKind.GLUE).self(self != null).returns(self == null ? JType.VOID : self).body(self == null ? set : set + " return this;");
     }
 }

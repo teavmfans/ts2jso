@@ -2,13 +2,14 @@ package teavmfans.ts2jso.patch;
 
 import module java.base;
 import teavmfans.ts2jso.check.JavaBuild;
+import teavmfans.ts2jso.scope.Ids;
 
 /** Compiles the Java files of a patch folder and runs the one that is a {@link LibraryPatch}. */
 public final class PatchLoader {
     private PatchLoader() {}
 
-    public static Patcher load(Path folder, Path classes) throws IOException {
-        var patcher = new Patcher();
+    public static Patcher load(Path folder, Path classes, Ids ids) throws IOException {
+        var patcher = new Patcher(ids);
         if (!Files.isDirectory(folder)) return patcher;
         var sources = JavaBuild.sources(folder);
         if (sources.isEmpty()) return patcher;

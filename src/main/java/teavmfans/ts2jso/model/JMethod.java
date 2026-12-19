@@ -8,6 +8,8 @@ public final class JMethod extends JMethod_A {
     String id;
     MethodKind kind;
     String name;
+    /** Answers with the object it was called on: in a subclass that is the subclass. */
+    Boolean self = false;
     String jsName;
     List<String> typeVars = List.of();
     JType returns = JType.VOID;

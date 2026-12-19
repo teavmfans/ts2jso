@@ -11,6 +11,8 @@ final class Parts {
     final List<TsMember> instance = new ArrayList<>(), statics = new ArrayList<>();
     final List<MConstruct> constructors = new ArrayList<>();
     boolean isAbstract, declaredClass;
+    /** The class has a constructor that only itself or its subclasses may call. */
+    boolean hiddenConstructor;
     String doc;
     Integer line;
 
@@ -50,8 +52,10 @@ final class Parts {
         parents.addAll(subst(k.implementsTypes(), with));
         for (var m : k.members()) {
             var one = Subst.apply(m, with);
-            if (one instanceof MConstructor c) constructors.add(new MConstruct(c.doc(), new TFunction(List.of(), c.params(), null, true, false)));
-            else (mods(one).contains(Modifier.STATIC) ? statics : instance).add(one);
+            if (one instanceof MConstructor c) {
+                if (c.mods().contains(Modifier.PRIVATE) || c.mods().contains(Modifier.PROTECTED)) hiddenConstructor = true;
+                else constructors.add(new MConstruct(c.doc(), new TFunction(List.of(), c.params(), null, true, false)));
+            } else (mods(one).contains(Modifier.STATIC) ? statics : instance).add(one);
         }
     }
 

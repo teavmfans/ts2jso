@@ -2,7 +2,7 @@ package teavmfans.ts2jso.lower;
 
 import module java.base;
 import teavmfans.ts2jso.ast.*;
-import teavmfans.ts2jso.print.TypePrinter;
+import teavmfans.ts2jso.print.*;
 
 /** Small constructors and tests for syntax nodes. */
 public final class Ts {
@@ -31,7 +31,27 @@ public final class Ts {
 
     public static TRef ref(String name, TsType... args) { return new TRef(name, List.of(args)); }
     public static TsType arg(TRef r, int i) { return i < r.args().size() ? r.args().get(i) : ANY; }
-    public static String text(TsType t) { return TypePrinter.print(t).replace("%", ""); }
+    /** A type as its declaration writes it: without the marks and package names the generator puts on names. */
+    public static String text(TsType t) {
+        var s = TypePrinter.print(t);
+        return (s.indexOf('#') < 0 ? s : TypePrinter.print(plain(t))).replace("%", "");
+    }
+
+    public static String text(TsMember m) { return MemberPrinter.print(AstMap.member(m, Ts::plain)).replace("%", ""); }
+
+    /** The same for the same type only: two packages may each have a Node. */
+    public static String key(TsType t) { return TypePrinter.print(t); }
+
+    static TsType plain(TsType t) {
+        return switch (AstMap.children(t, Ts::plain)) {
+            case TRef r -> new TRef(plain(r.name()), r.args());
+            case TQuery q -> new TQuery(plain(q.name()), q.args());
+            case null -> null;
+            case TsType other -> other;
+        };
+    }
+
+    public static String plain(String id) { return id.substring(id.indexOf('#') + 1); }
     public static TsType union(List<TsType> ts) { return ts.isEmpty() ? NEVER : ts.size() == 1 ? ts.getFirst() : new TUnion(ts); }
 
     /** The string, number or name a member is declared under; null for calls, constructors and index signatures. */

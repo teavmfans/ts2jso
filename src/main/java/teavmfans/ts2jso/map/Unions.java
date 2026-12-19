@@ -8,7 +8,7 @@ import teavmfans.ts2jso.model.*;
 /** Union types: one Java record per member, each with a test that JavaScript can really answer. */
 final class Unions {
     static final String IS = "{teavmfans.ts2jso.runtime.Is}";
-    static final int ARRAY = 1, INSTANCE = 2, FUNCTION = 3, VIEW = 4, TAGGED = 5, ASYNC = 6, ITERABLE = 7, REST = 9;
+    static final int ARRAY = 1, INSTANCE = 2, FUNCTION = 3, VIEW = 4, TAGGED = 5, ASYNC = 6, ITERABLE = 7, NODE = 8, REST = 9;
     final TypeMap types;
     final Lowering x;
     final Decls decls;
@@ -26,10 +26,13 @@ final class Unions {
     Map<TsType, JType> members(Norm n, Place p) {
         var base = base(n, p);
         var tags = Tags.of(x, n.types(), tagRule(n));
-        var nameless = n.types().stream().filter(Unions::isNameless).count();
+        var nameless = n.types().stream().filter(t -> isNameless(t) || t instanceof TFunction).count();
+        var named = n.alias() != null && n.types().size() > 1;
         var out = new LinkedHashMap<TsType, JType>();
         for (var t : n.types()) {
-            var at = isNameless(t) && nameless > 1 ? base.at(tags != null && tags.label(t) != null ? tags.label(t) : ownProperty(t, n.types())) : base;
+            var at = t instanceof TFunction && named ? base.at("Function")
+                    : !isNameless(t) || nameless < 2 && !named ? base
+                    : base.at(tags != null && tags.label(t) != null ? tags.label(t) : ownProperty(t, n.types()));
             out.put(t, TypeMap.primitive(List.of(t)) != null ? TypeMap.primitive(List.of(t)) : types.reference(t, at));
         }
         return out;
@@ -41,7 +44,7 @@ final class Unions {
     Place base(Norm n, Place p) {
         if (n.alias() == null) return p;
         var s = x.program().symbol(n.alias());
-        return p.named(decls.pkg(s.scope()), Names.type(s.name()));
+        return p.named(Names.pkg(s.scope()), Names.type(s.scope().shownName(s.name())));
     }
 
     /** What tells a nameless member from the others in its name: a required property only it has, or any such property, or at last its place. */
@@ -53,7 +56,7 @@ final class Unions {
 
     /** The sealed type for a union, or null when some members cannot be told apart at run time. */
     JType type(Norm n, Place p) {
-        var key = n.alias() != null ? n.alias() : n.types().stream().map(Ts::text).sorted().collect(Collectors.joining("|"));
+        var key = n.alias() != null ? n.alias() : n.types().stream().map(Ts::key).sorted().collect(Collectors.joining("|"));
         if (byMembers.containsKey(key)) return byMembers.get(key);
         byMembers.put(key, null);
         var open = new Place(p.pkg(), p.path(), Map.of(), null);
@@ -64,8 +67,12 @@ final class Unions {
         var base = base(n, open);
         var d = new JDecl().kind(DeclKind.UNION).cases(cases);
         if (n.alias() != null) decls.register(d.id(n.alias()).pkg(base.pkg()).name(base.path()), x.program().symbol(n.alias()));
-        else if (n.types().stream().anyMatch(Unions::isNameless)) decls.register(d.id(p.path()).pkg(p.pkg()).name(p.path()), null);
-        else decls.register(d.id(joined).pkg(decls.root).name(joined.length() <= 60 && !decls.isTaken(decls.root, joined) ? joined : decls.free(decls.root, p.path())), null);
+        else {
+            var at = decls.home(p);
+            var root = decls.library(at.pkg()).root();
+            if (n.types().stream().filter(Unions::isNameless).count() > 1) decls.register(d.id(decls.localId(at.pkg(), at.path())).pkg(at.pkg()).name(at.path()), null);
+            else decls.register(d.id(decls.localId(root, joined)).pkg(root).name(joined.length() <= 60 && !decls.isTaken(root, joined) ? joined : decls.free(root, p.path())), null);
+        }
         byMembers.put(key, d.type());
         return d.type();
     }
@@ -101,7 +108,7 @@ final class Unions {
         var lib = t instanceof TRef r && x.symbol(r) == null ? LibTypes.get(r.name()) : null;
         if (lib != null && lib.test() != null) {
             if (lib.test().equals("instanceof")) return new Member(c.test("js instanceof {" + lib.java() + "}"), INSTANCE, 0);
-            var rank = switch (lib.test()) { case "array" -> ARRAY; case "function" -> FUNCTION; case "view" -> VIEW; case "asyncIterable" -> ASYNC; default -> ITERABLE; };
+            var rank = switch (lib.test()) { case "array" -> ARRAY; case "function" -> FUNCTION; case "view", "element", "text", "document", "fragment" -> VIEW; case "node" -> NODE; case "asyncIterable" -> ASYNC; default -> ITERABLE; };
             return new Member(c.test(IS + "." + lib.test() + "(js)"), rank, 0);
         }
         var d = decls.get(java);

@@ -7,9 +7,17 @@ public final class Rules {
     final Map<String, Map<String, String>> byVerb = new TreeMap<>();
     final Set<String> used = new HashSet<>();
 
-    public static final String NAME = "javaName", SKIP = "skip", TYPE = "type", INT = "asInt", KEEP = "keepTypeParams", TAG = "discriminant", NO_CONSTRUCTOR = "noConstructor", RUNTIME_NAME = "runtimeName", ABSENT = "absent-at-runtime", ACCEPT = "accept";
+    public static final String NAME = "javaName", SKIP = "skip", TYPE = "type", INT = "asInt", KEEP = "keepTypeParams", TAG = "discriminant", NO_CONSTRUCTOR = "noConstructor", RUNTIME_NAME = "runtimeName", ABSENT = "absent-at-runtime", ACCEPT = "accept", WHOLE = "wholeNumbers", FRACTIONS = "fractions";
+
+    /** Rules that belong to the binding of another package. They hold there and are checked there. */
+    final Set<String> foreign = new HashSet<>();
 
     void put(String verb, String id, String value) { byVerb.computeIfAbsent(verb, _ -> new TreeMap<>()).put(id, value); }
+
+    public void include(Rules other) {
+        other.byVerb.forEach((verb, all) -> all.forEach((id, value) -> { put(verb, id, value); foreign.add(verb + " " + id); }));
+        other.absent.forEach(id -> { absent.add(id); foreign.add(ABSENT + " " + id); });
+    }
 
     String get(String verb, String id) {
         var v = byVerb.getOrDefault(verb, Map.of()).get(id);
@@ -49,6 +57,14 @@ public final class Rules {
     /** Why a weaker type than the original is fine here; null when nobody has said so. */
     public String accepted(String id) { return get(ACCEPT, id); }
     public boolean asInt(String id) { return get(INT, id) != null; }
+    /** Whether the numbers of a declaration are int: the library's rule, unless the type, the member or the overload is an exception. */
+    public boolean whole(String... ids) {
+        var rule = byVerb.getOrDefault(WHOLE, Map.of()).keySet().stream().filter(p -> ids[0].startsWith(p) && (!p.isEmpty() || ids[0].indexOf('#') < 0)).findFirst().orElse(null);
+        if (rule == null) return false;
+        get(WHOLE, rule);
+        return Arrays.stream(ids).filter(id -> get(FRACTIONS, id) != null).count() == 0;
+    }
+
     public boolean noConstructor(String id) { return get(NO_CONSTRUCTOR, id) != null || isAbsent(id); }
     public String tag(String id) { return get(TAG, id); }
 
@@ -62,8 +78,8 @@ public final class Rules {
     public void markKept(String type) { get(KEEP, type); }
 
     public List<String> stale() {
-        return Stream.concat(absent.stream().map(id -> ABSENT + " " + id), byVerb.entrySet().stream().flatMap(v -> v.getValue().keySet().stream().map(id -> v.getKey() + " " + id))).filter(r -> !used.contains(r)).toList();
+        return Stream.concat(absent.stream().map(id -> ABSENT + " " + id), byVerb.entrySet().stream().flatMap(v -> v.getValue().keySet().stream().map(id -> v.getKey() + " " + id))).filter(r -> !used.contains(r) && !foreign.contains(r)).toList();
     }
 
-    public int size() { return byVerb.values().stream().mapToInt(Map::size).sum(); }
+    public int size() { return (int) byVerb.entrySet().stream().flatMap(v -> v.getValue().keySet().stream().map(id -> v.getKey() + " " + id)).filter(r -> !foreign.contains(r)).count(); }
 }

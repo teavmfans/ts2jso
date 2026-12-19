@@ -33,6 +33,22 @@ public final class Is {
     @JSBody(params = "v", script = "return ArrayBuffer.isView(v);")
     public static native boolean view(JSObject v);
 
+    /** A node of a document, whichever window or DOM library made it. */
+    @JSBody(params = "v", script = "return Object(v) === v && typeof v.nodeType === 'number';")
+    public static native boolean node(JSObject v);
+
+    @JSBody(params = "v", script = "return Object(v) === v && v.nodeType === 1;")
+    public static native boolean element(JSObject v);
+
+    @JSBody(params = "v", script = "return Object(v) === v && v.nodeType === 3;")
+    public static native boolean text(JSObject v);
+
+    @JSBody(params = "v", script = "return Object(v) === v && v.nodeType === 9;")
+    public static native boolean document(JSObject v);
+
+    @JSBody(params = "v", script = "return Object(v) === v && v.nodeType === 11;")
+    public static native boolean fragment(JSObject v);
+
     @JSBody(params = "v", script = "return Object(v) === v && Symbol.iterator in v;")
     public static native boolean iterable(JSObject v);
 

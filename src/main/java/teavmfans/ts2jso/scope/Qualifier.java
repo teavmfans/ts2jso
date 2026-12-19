@@ -54,7 +54,11 @@ final class Qualifier {
     String name(String name, Set<String> vars) {
         if (vars.contains(name)) return "%" + name;
         var s = scope.resolve(name);
-        return s == null ? name : s.id;
+        if (s != null) return s.id;
+        var bare = name.replaceFirst("^(window|globalThis|self)\\.", "");
+        if (bare.equals(name)) return scope.unresolved(name);
+        s = scope.program.global(bare);
+        return s == null ? bare : s.id;
     }
 
     static Set<String> vars(Set<String> outer, List<TypeParam> ps) { return with(outer, ps.stream().map(TypeParam::name).toList()); }

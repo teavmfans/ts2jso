@@ -5,6 +5,7 @@ import teavmfans.ts2jso.parse.DtsParser;
 import teavmfans.ts2jso.patch.*;
 import teavmfans.ts2jso.print.JavaPrinter;
 import teavmfans.ts2jso.report.*;
+import teavmfans.ts2jso.scope.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -17,7 +18,7 @@ public final class Gen {
     public Gen(String typescript, LibraryPatch patch) { this(typescript, patched(patch)); }
 
     static Patcher patched(LibraryPatch patch) {
-        var p = new Patcher();
+        var p = new Patcher(new Ids(List.of(Library.of("t", List.of()))));
         patch.apply(p);
         return p;
     }
@@ -32,6 +33,26 @@ public final class Gen {
         decls.forEach(d -> java.put(d.fullName().substring(2), JavaPrinter.print(d)));
         report = g.report();
     }
+
+    /** Packages by name and text, what others import first; the last one is the one the run is for, and its Java package is t. */
+    Gen(LibraryPatch patch, String... npmAndText) {
+        var libraries = new ArrayList<Library>();
+        for (var i = 0; i < npmAndText.length; i += 2) {
+            var parsed = DtsParser.parse(npmAndText[i] + ".d.ts", npmAndText[i + 1]);
+            assertTrue(parsed.diagnostics().isEmpty(), () -> "does not parse: " + parsed.diagnostics());
+            var last = i == npmAndText.length - 2;
+            libraries.add(new Library(npmAndText[i], last ? "t" : npmAndText[i].replace('-', '_'), npmAndText[i], last, parsed.decls()));
+        }
+        var patcher = new Patcher(new Ids(List.of(libraries.getLast())));
+        patch.apply(patcher);
+        rules = patcher.rules();
+        var g = new Generator(libraries, rules);
+        g.run().forEach(d -> java.put(d.fullName().substring(2), JavaPrinter.print(d)));
+        libraries.subList(0, libraries.size() - 1).forEach(l -> g.decls(l).forEach(d -> java.put(d.fullName(), JavaPrinter.print(d))));
+        report = g.report();
+    }
+
+    public static Gen packages(String... npmAndText) { return new Gen(_ -> {}, npmAndText); }
 
     static Gen of(String typescript) { return new Gen(typescript, _ -> {}); }
 

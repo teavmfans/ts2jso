@@ -42,7 +42,7 @@ final class Adder {
         return up.isSubtype(m.returns(), old.returns()) ? put(m) : rename(m);
     }
 
-    static JType boxed(JType t) { return t.equals(JType.DOUBLE) ? JType.BOXED_DOUBLE : t.equals(JType.BOOLEAN) ? JType.BOXED_BOOLEAN : t; }
+    static JType boxed(JType t) { return t.equals(JType.INT) ? JType.BOXED_INT : t.equals(JType.DOUBLE) ? JType.BOXED_DOUBLE : t.equals(JType.BOOLEAN) ? JType.BOXED_BOOLEAN : t; }
 
     String rename(JMethod m) {
         x.note("renamed");

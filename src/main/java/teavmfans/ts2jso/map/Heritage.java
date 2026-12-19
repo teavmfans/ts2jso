@@ -25,7 +25,10 @@ final class Heritage {
         d.doc(parts.doc).line(parts.line);
         for (var t : List.copyOf(parts.parents)) parent(x.head(t), parts);
         if (d.kind() != DeclKind.CLASS) return;
-        d.transparent(decls.rules.noConstructor(d.id()) || !parts.declaredClass && parts.constructors.isEmpty());
+        var own = x.program().symbol(d.id());
+        var hidden = own != null && !own.scope().hasAtRuntime(own.name());
+        if (hidden) x.note("not-exported");
+        d.transparent(hidden || decls.rules.noConstructor(d.id()) || !parts.declaredClass && parts.constructors.isEmpty());
         d.isAbstract(parts.isAbstract || d.transparent());
     }
 

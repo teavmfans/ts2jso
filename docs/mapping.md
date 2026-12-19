@@ -32,7 +32,7 @@ public interface Door extends JSObject {
     void knock(double times, String name);
 ```
 
-A property is a method of the same name to read it, and one with a parameter to write it. `label` may be absent, so it goes through the helper and answers `null`. An optional parameter gives a second, shorter method. TypeScript has only `number`, which is `double`; a [patch](../README.md#a-patch-for-what-the-rules-cannot-know) can say `int` where a value is always whole.
+A property is a method of the same name to read it, and one with a parameter to write it. `label` may be absent, so it goes through the helper and answers `null`. An optional parameter gives a second, shorter method. TypeScript has only `number`, which is `double`; a [patch](../README.md#a-patch-for-what-the-rules-cannot-know) can say `int` for one member or, for a library that counts and never measures, for all of them.
 
 ## Objects the caller makes
 
@@ -179,7 +179,22 @@ public interface Handler extends JSObject {
     JSPromise<JSString> call(String url);
 ```
 
-Each function type becomes an interface with one method, so a lambda fits: `events.on("tick", e -> ...)`. A handler that may answer at once or with a promise always answers with the promise in Java. A parameter that may be `undefined`, or is a union, stays a `JSObject` inside a callback, because TeaVM hands it over unconverted: use `Js.str(x)`, `Js.orNull(x)` or the union's `from(x)`.
+Each function type becomes an interface with one method, so a lambda fits: `events.on("tick", e -> ...)`. A handler that may answer at once or with a promise always answers with the promise in Java.
+
+An argument that the caller leaves out is `null` in the lambda. TeaVM alone would hand over JavaScript's `undefined`, which passes a `!= null` test, so these callbacks go through a small wrapper:
+
+```ts
+type Command = (state: Date, dispatch?: (change: string) => void) => boolean;
+interface Keys { bind(key: string, command: Command): void }
+```
+
+```java
+    boolean call(JSDate state, CommandDispatch dispatch);
+    static JSFunction js(Command f) { return Functions.of(f); }
+    default void bind(String key, Command command) { Js.call(this, "bind", Js.of(key), Functions.of(command)); }
+```
+
+`Command.js(lambda)` makes the JavaScript function by hand, for the places that take any function: a dictionary of them, or `JSFunction` itself. A number, a boolean or a union that may be missing stays a `JSObject` inside a callback, because TeaVM hands it over unconverted: use `Js.num(x)`, `Js.bool(x)` or the union's `from(x)`.
 
 ## Type arguments
 
@@ -215,10 +230,53 @@ public abstract class AcmeMail implements JSObject {
 
 A namespace or module becomes a Java package for its types, and a class for its functions and variables. Global functions are in `Globals`, meant for `import static`.
 
+## Packages that import each other
+
+The declarations of an ordinary npm package are one module. Its name is not repeated in Java: the types are in the binding's own Java package, its functions in one class called after it, and a default export keeps the name it has inside.
+
+```ts my-model
+import { Extra } from "somewhere-else";
+declare class Node { readonly size: number; readonly extra: Extra; static from(dom: Element): Node }
+declare class Cache { clear(): void }
+declare function join(a: Node, b: Node): Cache;
+export { Node, join };
+```
+
+```java
+@JSModule("my-model")
+public class Node implements JSObject {
+    @JSProperty("extra") public native JSObject extra();
+    public static native Node from(Element dom);
+public abstract class MyModel implements JSObject {
+    @JSTopLevel public static native Cache join(Node a, Node b);
+@JSClass(transparent = true)
+public abstract class Cache implements JSObject {
+```
+
+A type imported from a package that has a binding of its own, in a folder beside this one, is that binding's Java type, and the Maven artifact depends on that artifact. Without one it is a `JSObject`, and the report says `unresolved:somewhere-else#Extra`. A class the package uses and does not export can be neither made nor tested with `instanceof` (`not-exported`).
+
+Packages that import each other in a circle share one artifact, each with its own Java package, because Maven knows no circles: `[[together]]` in `binding.toml`.
+
+## The browser's types
+
+`Element`, `Document`, `KeyboardEvent` and the rest are TeaVM's own wrappers from `teavm-jso-apis`. Where TeaVM has no wrapper yet, the nearest one is used and the report says `nearest-lib-type`: a `ClipboardEvent` is an `Event`. A package may have a `Node` of its own beside the browser's; the two are never mixed up.
+
+Nodes are told apart by `nodeType`, not by `instanceof`, so it also works on a server, where the browser's classes do not exist:
+
+```ts
+type Spec = Element | { dom: Element } | string;
+```
+
+```java
+    record OfElement(Element value) implements Spec { @Override public JSObject toJs() { return Js.of(value); } }
+    record OfSpecDom(SpecDom value) implements Spec { @Override public JSObject toJs() { return Js.of(value); } }
+        if (Is.element(js)) return new OfElement((Element) js);
+```
+
 ## Names
 
 - A name that Java does not allow gets an underscore (`default_`, `_0`, `keep_alive`); a method that would clash with a final one of `Object` too (`wait_`). The real name is in the annotation or the helper call.
-- A type without a name is called after the place where it stands: `EventsOnListener` is the `listener` of `on` in `Events`.
+- A type without a name is called after the place where it stands: `EventsOnListener` is the `listener` of `on` in `Events`. In a declared union it is called after the union and a property only it has: `SpecDom`.
 - A member that clashes with an inherited one of another type gets an underscore and the remark `renamed` in the report.
 
 ## Standard types
@@ -229,10 +287,12 @@ TypeScript's own types map to what TeaVM has (`Promise` to `JSPromise`, `Date` t
 
 - `conditional-type`, `mapped-type`, `indexed-access`, `intersection-part`, `too-deep`: types that TypeScript computes. They are evaluated where the answer does not depend on a type parameter, and are `JSObject` or a dictionary otherwise.
 - `union-no-test`, `union-in-type-argument`, `union-in-callback`, `undefined-in-callback`, `parameter-widened`: see above.
+- `function-in-type-argument`: a function inside a dictionary or a list, which is `JSFunction` there; `.js(lambda)` makes one.
+- `not-exported`, `nearest-lib-type`: see above.
 - `class-value`: `typeof SomeClass` as a value, which is `JSFunction`.
 - `null-parameter`: a number or boolean that may also be `null`; Java's parameter takes the number only.
 - `handler-object`: where a function or an object with a `handleEvent` method is accepted, only the function form is offered, so that a lambda is not ambiguous.
 - `rest-in-callback`: the extra arguments of a callback are left out.
 - `overload-merged`: overloads whose Java form would be the same; the first one counts.
-- `unresolved:Name`: a type from outside the package.
+- `unresolved:Name`: a type from a package without a binding, or one of the browser's that TeaVM has nothing like.
 - `symbol-member`, `protected`, `private`, `never`, `absent-at-runtime`: left out.

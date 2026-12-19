@@ -1,0 +1,19 @@
+import { run } from "tests";
+
+@conformance@
+// The tests run inside a Durable Object, so that storage and SQL are within their reach.
+export class Harness {
+  constructor(state, env) { this.state = state; this.env = env; }
+  async fetch() {
+    const answer = await conformance();
+    answer.tests = run ? await run(this.state, this.env) : "";
+    return Response.json(answer);
+  }
+}
+
+export default {
+  async test(controller, env) {
+    const answer = await env.HARNESS.get(env.HARNESS.idFromName("tests")).fetch("http://tests/");
+    console.log("TS2JSO " + (await answer.text()));
+  },
+};

@@ -10,6 +10,10 @@ public final class Lock extends Lock_A {
     String version;
     /** npm's own sha512 of the package file. */
     String integrity;
+    /** The same for the packages in the same artifact, by "name version". */
+    Map<String, String> together = new TreeMap<>();
+    /** The bindings this one stands on, by artifact, in the version it was made with. */
+    Map<String, String> dependencies = new TreeMap<>();
     String generator;
     /** sha256 of everything in patch/ and src/main/java. */
     String patch;

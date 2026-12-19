@@ -5,7 +5,7 @@ import module java.net.http;
 
 /** npm packages by exact version, checked against npm's own hash and kept in ~/teavmfans/ts2jso/npm. */
 public final class Npm {
-    static final Path CACHE = Path.of(System.getProperty("user.home"), "teavmfans", "ts2jso", "npm");
+    public static final Path CACHE = Path.of(System.getProperty("user.home"), "teavmfans", "ts2jso", "npm");
     static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(20)).build();
 
     private Npm() {}
@@ -29,6 +29,25 @@ public final class Npm {
         if (expected != null && !expected.equals(actual)) throw new IOException(name + " " + version + " is not the file the lock names: " + actual + " instead of " + expected);
         if (!Files.isDirectory(base)) unpack(tgz, base);
         return new Pack(base, integrity);
+    }
+
+    /** A package as npm describes it, for a new binding: {@code name} for the latest version or {@code name@version}. */
+    public static NpmPackage describe(String spec) throws IOException {
+        var at = spec.lastIndexOf('@');
+        var name = at > 0 ? spec.substring(0, at) : spec;
+        var about = Json.tree(new String(fetch("https://registry.npmjs.org/" + name.replace("/", "%2f") + "/" + (at > 0 ? spec.substring(at + 1) : "latest")), StandardCharsets.UTF_8));
+        var types = about.path("types").asText(about.path("typings").asText(""));
+        if (types.isEmpty()) throw new IOException(name + " says nowhere in its package.json where its TypeScript declarations are");
+        return new NpmPackage().npm(name).version(about.path("version").asText()).types(types.replaceFirst("^\\./", "")).pkg("teavmfans.ts." + part(name));
+    }
+
+    /** A package name as part of a Java or Maven name. */
+    public static String part(String npm) { return npm.replaceAll("[^A-Za-z0-9]+", "_").replaceAll("^_+|_+$", "").toLowerCase(); }
+
+    /** The package a module name belongs to: {@code @scope/name/sub/path} is in {@code @scope/name}. */
+    static String packageOf(String module) {
+        var parts = module.split("/");
+        return module.startsWith("@") && parts.length > 1 ? parts[0] + "/" + parts[1] : parts[0];
     }
 
     static byte[] fetch(String url) throws IOException {

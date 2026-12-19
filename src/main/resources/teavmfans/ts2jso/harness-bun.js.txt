@@ -1,0 +1,18 @@
+@conformance@
+// A library may look for a document as soon as it is loaded, so the browser's objects come first and the tests after them.
+async function browser(module) {
+  const { Window } = await import(module);
+  const window = new Window({ url: "http://localhost/" });
+  globalThis.window = window;
+  for (const name of Object.getOwnPropertyNames(window)) if (!(name in globalThis)) globalThis[name] = window[name];
+  for (const name of ["document", "navigator", "getSelection", "getComputedStyle", "requestAnimationFrame", "MutationObserver"])
+    Object.defineProperty(globalThis, name, { value: typeof window[name] === "function" && !/^[A-Z]/.test(name) ? window[name].bind(window) : window[name], configurable: true, writable: true });
+}
+
+const dom = @dom@;
+if (dom) await browser(dom);
+const answer = await conformance();
+const { run } = await import("./tests.js");
+answer.tests = run ? await run(null, null) : "";
+console.log("TS2JSO " + JSON.stringify(answer));
+process.exit(0);

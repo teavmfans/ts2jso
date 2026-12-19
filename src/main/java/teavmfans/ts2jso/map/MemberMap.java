@@ -4,7 +4,6 @@ import module java.base;
 import teavmfans.ts2jso.ast.*;
 import teavmfans.ts2jso.lower.*;
 import teavmfans.ts2jso.model.*;
-import teavmfans.ts2jso.print.MemberPrinter;
 import teavmfans.ts2jso.report.Report;
 
 /** The members of one type. */
@@ -20,6 +19,8 @@ final class MemberMap {
     final Methods methods;
     final Glue glue;
     boolean certain;
+    /** JavaScript names that are not the ones to call a member by in Java: a function exported as "default". */
+    final Map<String, String> jsNames = new HashMap<>();
 
     MemberMap(DeclMap map, JDecl d, Place p) {
         this.x = map.x;
@@ -28,12 +29,12 @@ final class MemberMap {
         this.d = d;
         this.p = p;
         this.adder = new Adder(x, decls, d);
-        this.glue = new Glue(decls);
+        this.glue = new Glue(decls, decls.library(d.pkg()).root());
         this.methods = new Methods(this);
     }
 
     void run(Parts parts) {
-        methods.constructors(parts.constructors);
+        if (!parts.hiddenConstructor) methods.constructors(parts.constructors);
         members(parts.instance, Glue.Target.OBJECT);
         members(parts.statics, Glue.Target.CLASS);
     }
@@ -46,13 +47,15 @@ final class MemberMap {
             else if (!hidden(m, target)) groups.computeIfAbsent(name, _ -> new ArrayList<>()).add(m);
         }
         groups.forEach((name, all) -> {
-            if (all.getFirst() instanceof MMethod f && !(d.data() && f.optional())) methods.overloads(name, all.stream().filter(MMethod.class::isInstance).map(MMethod.class::cast).map(m -> new Methods.Sig(m.sig(), m.doc(), !m.optional())).toList(), target);
+            if (all.getFirst() instanceof MMethod f && !(d.data() && f.optional())) methods.overloads(name, all.stream().filter(MMethod.class::isInstance).map(MMethod.class::cast).map(m -> new Methods.Sig(m.sig(), m.doc(), !m.optional() && !m.mods().contains(Modifier.ABSTRACT))).toList(), target);
             else {
                 certain = false;
                 property(name, all, target);
             }
         });
     }
+
+    String js(String name) { return jsNames.getOrDefault(name, name); }
 
     String id(String name, Glue.Target target) { return d.id() + (target == Glue.Target.CLASS ? "::" : ".") + name; }
 
@@ -73,7 +76,7 @@ final class MemberMap {
         return why != null;
     }
 
-    static String text(TsMember m) { return MemberPrinter.print(m).replace("%", ""); }
+    static String text(TsMember m) { return Ts.text(m); }
 
     /** Index signatures and members named by a symbol: the iterable kinds become a parent interface. */
     void special(TsMember m) {
@@ -107,7 +110,7 @@ final class MemberMap {
         var optional = Ts.isOptional(first);
         var readOnly = all.stream().noneMatch(MSetter.class::isInstance) && (first instanceof MGetter || Parts.mods(first).contains(Modifier.READONLY));
         var java = new ArrayList<String>();
-        var notes = x.collecting(() -> {
+        var notes = x.collecting(() -> decls.types.numbersOf(() -> {
             var at = p.at(name);
             var asName = decls.rules.javaName(id, id);
             var javaName = asName != null ? asName : Names.method(name);
@@ -116,12 +119,12 @@ final class MemberMap {
             else {
                 var r = decls.types.read(type, optional, at);
                 if (r.type().equals(JType.VOID)) r = new Read(JType.JS, "%s");
-                if (decls.rules.asInt(id)) r = r.glue() == null ? new Read(JType.of("int"), null) : new Read(JType.of("java.lang.Integer"), Read.JS + ".integer(%s)");
-                glue.reader(decls.rules.runtimeName(id, name), javaName, r, target).forEach(m -> add(m.id(id), docOf(all), java));
+                if (decls.rules.asInt(id)) r = r.glue() == null ? new Read(JType.INT, null) : new Read(JType.BOXED_INT, Read.JS + ".integer(%s)");
+                glue.reader(decls.rules.runtimeName(id, js(name)), javaName, r, target).forEach(m -> add(m.id(id), docOf(all), java));
             }
             if (readOnly && !d.data() || target != Glue.Target.OBJECT) return;
-            for (var t : writable(type, at)) add(glue.writer(decls.rules.runtimeName(id, name), javaName, decls.rules.asInt(id) && t.equals(JType.DOUBLE) ? JType.of("int") : t, d.data() ? p.self() : null).id(id), null, java);
-        });
+            for (var t : writable(type, at)) add(glue.writer(decls.rules.runtimeName(id, js(name)), javaName, decls.rules.asInt(id) && t.equals(JType.DOUBLE) ? JType.INT : t, d.data() ? p.self() : null).id(id), null, java);
+        }, d.id(), id));
         if (java.isEmpty() && callable(type, optional) != null) return;
         report.add(id, notes, text(first), java, null);
     }

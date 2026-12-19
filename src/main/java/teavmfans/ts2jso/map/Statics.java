@@ -22,12 +22,14 @@ final class Statics {
     }
 
     void run(Scope s) {
-        var values = s.symbols().stream().filter(this::hasValues).toList();
+        var all = s.symbols().stream().filter(this::hasValues).toList();
+        all.stream().filter(v -> !s.hasAtRuntime(v.name())).forEach(v -> report.skip(v.id(), "not-exported", null, null));
+        var values = all.stream().filter(v -> s.hasAtRuntime(v.name())).toList();
         if (values.isEmpty()) return;
         if (s.isModule() && s.module().contains("*")) { values.forEach(v -> report.skip(v.id(), "wildcard-module", null, null)); return; }
         var top = s.jsPath().isEmpty();
-        var name = s.module() != null && top ? Names.cap(s.module()) : s.isGlobal() ? "Globals" : Names.type(s.path().substring(s.path().lastIndexOf('.') + 1));
-        var d = new JDecl().id(s.isGlobal() ? "(globals)" : s.path() + " (functions)").kind(DeclKind.STATICS).isAbstract(true).pkg(top ? decls.root : Names.pkg(decls.root, s.outer())).module(s.module());
+        var name = s.module() != null && top ? Names.cap(s.module()) : s.isGlobal() ? "Globals" : Names.type(Names.last(s));
+        var d = new JDecl().id(s.isGlobal() ? "(globals)" : s.isMain() ? s.path() + "(module)" : s.path() + " (functions)").kind(DeclKind.STATICS).isAbstract(true).pkg(top ? s.root() : Names.pkg(s.outer())).module(s.module());
         if (!top) d.jsName(s.jsPath().substring(0, s.jsPath().length() - 1));
         var absent = decls.rules.skipScope(d.id());
         if (absent != null) { values.forEach(v -> report.skip(v.id(), absent, null, null)); return; }
@@ -35,7 +37,8 @@ final class Statics {
         var members = new MemberMap(map, d, new Place(d.pkg(), s.isGlobal() ? "" : name, Map.of(), null));
         var target = top ? Glue.Target.TOP : Glue.Target.CLASS;
         for (var v : values) {
-            var js = s.exportName(v.name());
+            var js = s.shownName(v.name());
+            if (!js.equals(s.exportName(v.name()))) members.jsNames.put(js, s.exportName(v.name()));
             var functions = v.all(DFunction.class);
             if (!functions.isEmpty()) members.methods.overloads(js, functions.stream().map(f -> new Methods.Sig(f.sig(), f.doc(), true)).toList(), target);
             else members.property(js, List.of(property(v.first(DVar.class), js)), target);

@@ -24,6 +24,7 @@ final class Imports {
     }
 
     String use(JType t) {
+        if (t.isAnyOf()) return t.name() + " " + use(t.args().getFirst());
         return use(t.name()) + (t.args().isEmpty() ? "" : t.args().stream().map(this::use).collect(Collectors.joining(", ", "<", ">")));
     }
 

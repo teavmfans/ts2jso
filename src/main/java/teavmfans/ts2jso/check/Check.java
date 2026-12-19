@@ -13,6 +13,8 @@ public final class Check {
     final List<String> failures = new ArrayList<>();
     long since = System.nanoTime();
     Generation g;
+    /** The compiled bindings of other packages. */
+    final List<Path> others = new ArrayList<>();
     Score score;
     boolean quick, accept;
 
@@ -35,7 +37,7 @@ public final class Check {
         score = g.score();
         if (!quick) step("second run", "byte-identical", b.generate().java().equals(g.java()) ? List.of() : List.of("the second generation differs from the first"));
         b.write(g);
-        if (!javac()) return failures;
+        if (!dependencies() || !javac()) return failures;
         if (!quick) probe();
         runtime();
         judge();
@@ -51,10 +53,33 @@ public final class Check {
         errors.forEach(e -> failures.add(name + ": " + e));
     }
 
+    /** The bindings this one stands on, compiled from what this run made of them. That has to be what their own runs make. */
+    boolean dependencies() throws IOException {
+        if (g.dependencies().isEmpty()) return true;
+        var errors = new ArrayList<String>();
+        var sources = new ArrayList<Path>();
+        for (var d : g.dependencies()) {
+            var c = d.binding().config();
+            if (!d.binding().outputDigest(d.java()).equals(quick ? d.binding().lock().output() : d.binding().lock().checked())) errors.add(c.artifact() + " is not what its own last check passed: run ts2jso check on " + d.binding().dir().getFileName() + " first");
+            for (var e : d.java().entrySet()) write(work.resolve("others/java").resolve(e.getKey()), e.getValue());
+            sources.addAll(JavaBuild.sources(d.binding().dir().resolve("src/main/java")));
+        }
+        sources.addAll(JavaBuild.sources(work.resolve("others/java")));
+        others.add(work.resolve("others/classes"));
+        if (errors.isEmpty()) errors.addAll(JavaBuild.compile(sources, others.getFirst(), classpath, 21, null));
+        step("dependencies", g.dependencies().stream().map(d -> d.binding().config().artifact() + " " + d.binding().version()).collect(Collectors.joining(", ")), errors);
+        return errors.isEmpty();
+    }
+
+    /** What is compiled against: this binding when it is compiled already, the bindings it stands on, and the tool's own libraries. */
+    String path(Path... own) { return Stream.concat(Stream.concat(Arrays.stream(own), others.stream()).map(Path::toString), Stream.of(classpath)).collect(Collectors.joining(File.pathSeparator)); }
+
+    List<Path> classes(Path... own) { return Stream.concat(Arrays.stream(own), others.stream()).toList(); }
+
     boolean javac() throws IOException {
         var sources = new ArrayList<>(JavaBuild.sources(b.dir().resolve(Binding.GENERATED)));
         sources.addAll(JavaBuild.sources(b.dir().resolve("src/main/java")));
-        var errors = JavaBuild.compile(sources, classes, classpath, 21, null);
+        var errors = JavaBuild.compile(sources, classes, path(), 21, null);
         step("javac", sources.size() + " files at release 21", errors);
         return errors.isEmpty();
     }
@@ -63,8 +88,8 @@ public final class Check {
         var probe = new Probe();
         var folder = work.resolve("probe");
         for (var e : probe.sources(g.decls()).entrySet()) write(folder.resolve("java").resolve(e.getKey()), e.getValue());
-        var errors = JavaBuild.compile(JavaBuild.sources(folder.resolve("java")), folder.resolve("classes"), classes + File.pathSeparator + classpath, 21, null);
-        if (errors.isEmpty()) errors = TeaVmBuild.compile(Probe.MAIN, List.of(folder.resolve("classes"), classes), folder, "probe.js");
+        var errors = JavaBuild.compile(JavaBuild.sources(folder.resolve("java")), folder.resolve("classes"), path(classes), 21, null);
+        if (errors.isEmpty()) errors = TeaVmBuild.compile(Probe.MAIN, classes(folder.resolve("classes"), classes), folder, "probe.js");
         step("TeaVM", probe.calls + " methods accepted", errors);
     }
 
@@ -74,7 +99,7 @@ public final class Check {
         Files.createDirectories(folder);
         var tests = tests(folder);
         if (tests < 0) return;
-        var answer = new Workerd(b.config(), folder).run(Conformance.questions(g.decls()), tests > 0);
+        var answer = TestRuntime.of(b.config(), folder, packages(g)).run(Conformance.questions(g), tests > 0);
         var missing = new ArrayList<String>();
         missing(answer).forEach(m -> missing.add(m + " does not exist at run time"));
         var asked = answer.path("asked").asInt();
@@ -85,6 +110,8 @@ public final class Check {
         score.tests((int) lines.stream().filter(l -> l.startsWith("ok")).count());
     }
 
+    static List<NpmPackage> packages(Generation g) { return Stream.concat(g.packages().stream(), g.dependencies().stream().flatMap(d -> d.binding().config().packages().stream())).toList(); }
+
     List<String> missing(JsonNode answer) {
         var out = new ArrayList<String>();
         answer.path("missing").forEach(m -> { if (!b.config().notInTestRuntime().contains(m.asText())) out.add(m.asText()); });
@@ -93,11 +120,10 @@ public final class Check {
 
     /** Asks the real runtime for every name and writes those it does not have to patch/absent.txt. */
     public List<String> learn() throws Exception {
-        var folder = work.resolve("learn");
-        Files.createDirectories(folder);
-        var absent = missing(new Workerd(b.config(), folder).run(Conformance.questions(b.generate(false).decls()), false));
+        var made = b.generate(false);
+        var absent = missing(TestRuntime.of(b.config(), work.resolve("learn"), packages(made)).run(Conformance.questions(made), false));
         write(b.absentFile(), "# Written by ts2jso learn: declared in TypeScript, but not there in " + b.config().runtime() + " " + b.config().runtimeVersion()
-                + ", compatibility date " + b.config().compatibilityDate() + ".\n# A class listed here gets no constructor and no instanceof; a method or function is left out.\n" + String.join("\n", absent) + "\n");
+                + (b.config().compatibilityDate() == null ? "" : ", compatibility date " + b.config().compatibilityDate()) + ".\n# A class listed here gets no constructor and no instanceof; a method or function is left out.\n" + String.join("\n", absent) + "\n");
         return absent;
     }
 
@@ -106,13 +132,13 @@ public final class Check {
         var sources = JavaBuild.sources(b.dir().resolve("src/test/java"));
         if (sources.isEmpty()) return 0;
         var out = folder.resolve("classes");
-        var path = classes + File.pathSeparator + classpath;
+        var path = path(classes);
         var errors = JavaBuild.compile(sources, out, path, 25, null);
         if (errors.isEmpty()) {
             var found = TestMain.find(out, path);
             write(folder.resolve("java/TestMain.java"), TestMain.source(found));
             errors = JavaBuild.compile(List.of(folder.resolve("java/TestMain.java")), out, out + File.pathSeparator + path, 25, null);
-            if (errors.isEmpty()) errors = TeaVmBuild.compile(TestMain.MAIN, List.of(out, classes), folder, "tests.js");
+            if (errors.isEmpty()) errors = TeaVmBuild.compile(TestMain.MAIN, classes(out, classes), folder, "tests.js");
             if (errors.isEmpty()) return found.size();
         }
         step("tests", "", errors);

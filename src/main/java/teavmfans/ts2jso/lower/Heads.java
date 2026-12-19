@@ -55,6 +55,7 @@ final class Heads {
             case "Required" -> x.objects.optional(of(a), false);
             case "Readonly", "NoInfer" -> of(a);
             case "NonNullable" -> Ts.union(x.norm(a).types());
+            case "InstanceType" -> instance(a);
             case "Awaited" -> of(a) instanceof TRef p && p.name().equals("Promise") ? of(Ts.arg(p, 0)) : of(a);
             case "Exclude", "Extract" -> filter(a, Ts.arg(r, 1), r.name().equals("Extract"));
             case "Pick", "Omit" -> x.objects.pick(r);
@@ -67,16 +68,23 @@ final class Heads {
         };
     }
 
+    /** {@code InstanceType<typeof X>} is X. */
+    TsType instance(TsType t) {
+        if (t instanceof TQuery q) return of(new TRef(q.name(), q.args()));
+        x.note("conditional-type");
+        return Ts.ANY;
+    }
+
     TsType filter(TsType from, TsType by, boolean keep) {
-        var names = x.norm(by).types().stream().map(Ts::text).collect(Collectors.toSet());
+        var names = x.norm(by).types().stream().map(Ts::key).collect(Collectors.toSet());
         var n = x.norm(from);
-        return n.types().stream().anyMatch(Subst::isVar) ? Ts.ANY : Ts.union(n.types().stream().filter(t -> names.contains(Ts.text(t)) == keep).toList());
+        return n.types().stream().anyMatch(Subst::isVar) ? Ts.ANY : Ts.union(n.types().stream().filter(t -> names.contains(Ts.key(t)) == keep).toList());
     }
 
     TsType conditional(TConditional c) {
         TsType yes = of(c.then()), no = of(c.otherwise());
         if (Ts.is(yes, "never")) return no;
-        if (Ts.is(no, "never") || Ts.text(yes).equals(Ts.text(no))) return yes;
+        if (Ts.is(no, "never") || Ts.key(yes).equals(Ts.key(no))) return yes;
         x.note("conditional-type");
         return Ts.ANY;
     }
@@ -93,7 +101,9 @@ final class Heads {
         if (parts.stream().anyMatch(t -> Ts.is(t, "never"))) return Ts.NEVER;
         var primitive = parts.stream().filter(Ts::isPrimitive).findFirst();
         if (primitive.isPresent()) return primitive.get();
-        var real = parts.stream().filter(t -> !Ts.isTop(t)).toList();
+        var distinct = new LinkedHashMap<String, TsType>();
+        parts.stream().filter(t -> !Ts.isTop(t)).map(ObjectTypes::plainRecord).forEach(t -> distinct.putIfAbsent(Ts.key(t), t));
+        var real = List.copyOf(distinct.values());
         if (real.isEmpty()) return Ts.ANY;
         if (real.size() == 1) return real.getFirst();
         for (var i = 0; i < real.size(); i++) if (isUnion(real.get(i))) return distribute(real, i);

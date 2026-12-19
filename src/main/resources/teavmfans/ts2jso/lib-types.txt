@@ -42,3 +42,66 @@ AsyncIterator       teavmfans.ts2jso.runtime.JSAsyncIterator      1 interface
 AsyncIterableIterator teavmfans.ts2jso.runtime.JSAsyncIterator    1 interface asyncIterable
 AsyncGenerator      teavmfans.ts2jso.runtime.JSAsyncIterator      1 interface asyncIterable
 Disposable          teavmfans.ts2jso.runtime.JSDisposable         0 interface
+
+# The browser's types, as TeaVM's own wrappers have them. A ~ after the class says: the nearest one there is, some members are missing.
+# In tests and on servers the browser's classes may not exist at all, so nodes are told apart by nodeType and not by instanceof.
+Node                org.teavm.jso.dom.xml.Node                    0 interface node
+ParentNode          org.teavm.jso.dom.xml.Node~                   0 interface node
+Element             org.teavm.jso.dom.xml.Element                 0 interface element
+Attr                org.teavm.jso.dom.xml.Attr                    0 interface
+CharacterData       org.teavm.jso.dom.xml.CharacterData           0 interface
+Text                org.teavm.jso.dom.xml.Text                    0 interface text
+Comment             org.teavm.jso.dom.xml.Comment                 0 interface
+Document            org.teavm.jso.dom.xml.Document                0 interface document
+DocumentFragment    org.teavm.jso.dom.xml.DocumentFragment        0 interface fragment
+ShadowRoot          org.teavm.jso.dom.xml.DocumentFragment~       0 interface fragment
+NodeList            org.teavm.jso.dom.xml.NodeList                1 interface
+NodeListOf          org.teavm.jso.dom.xml.NodeList                1 interface
+HTMLCollection      org.teavm.jso.dom.html.HTMLCollection         0 interface
+HTMLElement         org.teavm.jso.dom.html.HTMLElement            0 class     element
+HTMLAnchorElement   org.teavm.jso.dom.html.HTMLAnchorElement      0 class     element
+HTMLBodyElement     org.teavm.jso.dom.html.HTMLBodyElement        0 class     element
+HTMLButtonElement   org.teavm.jso.dom.html.HTMLButtonElement      0 class     element
+HTMLCanvasElement   org.teavm.jso.dom.html.HTMLCanvasElement      0 class     element
+HTMLDivElement      org.teavm.jso.dom.html.HTMLElement~           0 class     element
+HTMLFormElement     org.teavm.jso.dom.html.HTMLFormElement        0 class     element
+HTMLIFrameElement   org.teavm.jso.dom.html.HTMLIFrameElement      0 class     element
+HTMLImageElement    org.teavm.jso.dom.html.HTMLImageElement       0 class     element
+HTMLInputElement    org.teavm.jso.dom.html.HTMLInputElement       0 class     element
+HTMLParagraphElement org.teavm.jso.dom.html.HTMLElement~          0 class     element
+HTMLScriptElement   org.teavm.jso.dom.html.HTMLScriptElement      0 class     element
+HTMLSelectElement   org.teavm.jso.dom.html.HTMLSelectElement      0 class     element
+HTMLSpanElement     org.teavm.jso.dom.html.HTMLElement~           0 class     element
+HTMLTextAreaElement org.teavm.jso.dom.html.HTMLTextAreaElement    0 class     element
+HTMLVideoElement    org.teavm.jso.dom.html.HTMLVideoElement       0 class     element
+SVGElement          org.teavm.jso.dom.svg.SVGElement              0 interface element
+CSSStyleDeclaration org.teavm.jso.dom.css.CSSStyleDeclaration     0 interface
+DOMTokenList        org.teavm.jso.dom.types.DOMTokenList          0 interface
+DOMRect             org.teavm.jso.dom.html.TextRectangle~         0 interface
+Event               org.teavm.jso.dom.events.Event                0 interface
+EventTarget         org.teavm.jso.dom.events.EventTarget          0 interface
+UIEvent             org.teavm.jso.dom.events.Event~               0 interface
+FocusEvent          org.teavm.jso.dom.events.Event~               0 interface
+ClipboardEvent      org.teavm.jso.dom.events.Event~               0 interface
+CompositionEvent    org.teavm.jso.dom.events.Event~               0 interface
+CustomEvent         org.teavm.jso.dom.events.Event~               0 interface
+InputEvent          org.teavm.jso.dom.events.InputEvent           0 interface
+KeyboardEvent       org.teavm.jso.dom.events.KeyboardEvent        0 interface
+MouseEvent          org.teavm.jso.dom.events.MouseEvent           0 interface
+DragEvent           org.teavm.jso.dom.events.MouseEvent~          0 interface
+PointerEvent        org.teavm.jso.dom.events.MouseEvent~          0 interface
+WheelEvent          org.teavm.jso.dom.events.WheelEvent           0 interface
+TouchEvent          org.teavm.jso.dom.events.TouchEvent           0 interface
+MessageEvent        org.teavm.jso.dom.events.MessageEvent         0 interface
+ErrorEvent          org.teavm.jso.dom.events.ErrorEvent           0 interface
+Window              org.teavm.jso.browser.Window                  0 class
+Location            org.teavm.jso.browser.Location                0 interface
+History             org.teavm.jso.browser.History                 0 interface
+Navigator           org.teavm.jso.browser.Navigator               0 class
+Storage             org.teavm.jso.browser.Storage                 0 class
+Blob                org.teavm.jso.file.Blob                       0 class     instanceof
+File                org.teavm.jso.file.File                       0 class     instanceof
+FileList            org.teavm.jso.file.FileList                   0 interface
+WebSocket           org.teavm.jso.websocket.WebSocket             0 class     instanceof
+ImageData           org.teavm.jso.canvas.ImageData                0 class
+CanvasRenderingContext2D org.teavm.jso.canvas.CanvasRenderingContext2D 0 interface

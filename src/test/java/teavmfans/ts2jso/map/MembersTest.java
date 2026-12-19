@@ -73,4 +73,10 @@ class MembersTest {
         var text = "type U = { k: 'a'; p: { q: number } } | { k: 'b' }; interface A { f(x: string | U, y: { z: string }): U }";
         assertEquals(Gen.of(text).java, Gen.of(text).java);
     }
+
+    @Test
+    void optionsOfAParentChainAsTheChild() {
+        var g = Gen.of("interface Rule { priority?: number }\ninterface TagRule extends Rule { tag: string }");
+        g.has("TagRule", "default TagRule priority(double value) { Js.set(this, \"priority\", Js.of(value)); return this; }", "default TagRule tag(String value)");
+    }
 }

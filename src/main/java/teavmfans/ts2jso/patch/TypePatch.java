@@ -22,6 +22,8 @@ public final class TypePatch {
     /** Where the class really is when that is not its own name: {@code crypto.DigestStream}. */
     public TypePatch runtimeName(String path) { return put(Rules.RUNTIME_NAME, path); }
 
+    /** Its numbers can have fractions, in a library whose numbers are otherwise whole. */
+    public TypePatch fractions() { return put(Rules.FRACTIONS, "true"); }
     /** The report's remark on this declaration was looked at, and what was generated is fine as it is. */
     public TypePatch accept(String why) { return put(Rules.ACCEPT, why); }
 

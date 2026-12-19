@@ -5,6 +5,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import teavmfans.ts2jso.map.Gen;
 import teavmfans.ts2jso.patch.*;
+import teavmfans.ts2jso.scope.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -23,7 +24,7 @@ class ExamplesTest {
             var text = Examples.text(name);
             var folder = Files.createDirectories(temp.resolve(name).resolve("patch"));
             Files.writeString(folder.resolve("Patch.java"), "import teavmfans.ts2jso.patch.*;\npublic final class Patch implements LibraryPatch { public void apply(Patcher p) {\n" + block(text, "java") + "} }\n");
-            var rules = PatchLoader.load(folder, temp.resolve(name).resolve("classes"));
+            var rules = PatchLoader.load(folder, temp.resolve(name).resolve("classes"), new Ids(List.of(Library.of("t", List.of()))));
             var g = new Gen(block(text, "ts"), rules);
             assertEquals(List.of(), g.rules.stale());
             for (var line : block(text, "text").lines().toList()) {
@@ -39,6 +40,6 @@ class ExamplesTest {
         var reference = Examples.resource("/teavmfans/ts2jso/patch-reference.md");
         for (var c : List.of(TypePatch.class, MemberPatch.class, UnionPatch.class))
             for (var m : c.getDeclaredMethods()) if (Modifier.isPublic(m.getModifiers())) assertTrue(reference.contains("`." + m.getName() + "("), () -> c.getSimpleName() + "." + m.getName() + " is not in the reference");
-        for (var word : List.of("p.type(", "p.member(", "p.union(", "p.afterParse(", "p.afterModel(")) assertTrue(reference.contains(word), word);
+        for (var word : List.of("p.type(", "p.member(", "p.union(", "p.wholeNumbers(", "p.afterParse(", "p.afterModel(")) assertTrue(reference.contains(word), word);
     }
 }

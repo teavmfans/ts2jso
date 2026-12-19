@@ -55,6 +55,7 @@ final class Kinds {
         if (direct) return Kind.INLINE;
         var h = x.head(body);
         if (h instanceof TIntersection) return Kind.INTERFACE;
+        if (ObjectTypes.plainRecord(h) != h) return Kind.INLINE;
         if (h instanceof TObject o && !o.members().isEmpty()) return Kind.INTERFACE;
         if (!(h instanceof TUnion)) return Kind.INLINE;
         var n = x.norm(h);

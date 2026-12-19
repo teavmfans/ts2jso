@@ -9,12 +9,12 @@ import static org.junit.jupiter.api.Assertions.*;
 /** docs/mapping.md promises that its examples are real: each Java line shown must be a line of what its TypeScript generates. */
 class DocsTest {
     @TestFactory Stream<DynamicTest> examplesOfTheMappingPage() throws IOException {
-        var m = Pattern.compile("```ts\n(.*?)```\\s+```java\n(.*?)```", Pattern.DOTALL).matcher(Files.readString(Path.of("docs/mapping.md")).replace("\r\n", "\n"));
+        var m = Pattern.compile("```ts ?([\\w-]*)\n(.*?)```\\s+```java\n(.*?)```", Pattern.DOTALL).matcher(Files.readString(Path.of("docs/mapping.md")).replace("\r\n", "\n"));
         var tests = new ArrayList<DynamicTest>();
         while (m.find()) {
-            String ts = m.group(1), java = m.group(2);
+            String npm = m.group(1), ts = m.group(2), java = m.group(3);
             tests.add(DynamicTest.dynamicTest(ts.lines().findFirst().orElse("?"), () -> {
-                var all = String.join("\n", new Gen(ts, p -> {}).java.values());
+                var all = String.join("\n", (npm.isEmpty() ? new Gen(ts, p -> {}) : Gen.packages(npm, ts)).java.values());
                 var lines = all.lines().map(String::strip).collect(Collectors.toSet());
                 for (var l : java.lines().map(String::strip).filter(s -> !s.isEmpty()).toList()) assertTrue(lines.stream().anyMatch(x -> x.equals(l) || x.equals(l + " {") || x.startsWith(l + " ")), () -> "not generated: " + l + "\nin:\n" + all);
             }));

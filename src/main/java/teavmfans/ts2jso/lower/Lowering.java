@@ -89,7 +89,7 @@ public final class Lowering {
         else if (h instanceof TRef r && (kind(r) == Kind.UNION || kind(r) == Kind.LITERALS)) flatten(kinds.body(symbol(r), r.args()), out, flags);
         else if (Ts.is(h, "null")) flags[0] = true;
         else if (Ts.is(h, "undefined", "void")) flags[1] = true;
-        else if (!Ts.is(h, "never")) out.putIfAbsent(Ts.text(h), h);
+        else if (!Ts.is(h, "never")) out.putIfAbsent(Ts.key(h), h);
     }
 
     String alias(TsType t) {

@@ -1,18 +1,17 @@
 package teavmfans.ts2jso.binding;
 
 import module java.base;
-import teavmfans.ts2jso.ast.TsDecl;
 import teavmfans.ts2jso.map.Generator;
-import teavmfans.ts2jso.parse.DtsParser;
-import teavmfans.ts2jso.patch.*;
+import teavmfans.ts2jso.model.JDecl;
 import teavmfans.ts2jso.print.JavaPrinter;
 
 /** A binding project: the folder that holds what is specific to one library. */
 public final class Binding {
-    public static final String GENERATED = "target/generated-sources/ts2jso", VERSION = "0.1", RUNTIME = "0.1-SNAPSHOT";
+    public static final String GENERATED = "target/generated-sources/ts2jso", VERSION = "0.1", RUNTIME = "0.2-SNAPSHOT";
     final Path dir;
     final BindingConfig config;
     final Lock lock;
+    List<Binding> directs;
 
     public Binding(Path dir) throws IOException {
         this.dir = dir.toAbsolutePath().normalize();
@@ -31,31 +30,49 @@ public final class Binding {
 
     /** @param withAbsent false to ignore patch/absent.txt, when it is about to be written anew */
     public Generation generate(boolean withAbsent) throws IOException {
-        var sameVersion = config.npm().equals(lock.npm()) && config.version().equals(lock.version());
-        var pack = Npm.get(config.npm(), config.version(), sameVersion ? lock.integrity() : null);
-        var parsed = DtsParser.parse(pack.folder().resolve(config.types()));
-        if (!parsed.diagnostics().isEmpty()) throw new IllegalArgumentException(config.types() + " does not parse: line " + parsed.diagnostics().getFirst().line() + ": " + parsed.diagnostics().getFirst().message());
-        var patcher = PatchLoader.load(dir.resolve("patch"), dir.resolve("target/patch-classes"));
-        if (withAbsent && Files.exists(absentFile())) patcher.rules().absent(Files.readAllLines(absentFile()).stream().filter(l -> !l.isBlank() && !l.startsWith("#")).toList());
-        var missing = new ArrayList<String>();
-        var decls = patcher.parsed(overridden(parsed.decls(), missing));
-        var g = new Generator(config.pkg(), decls, patcher.rules());
+        var all = new Libraries(this, withAbsent);
+        var own = all.own();
+        var rules = own.patcher().rules();
+        all.others().forEach(o -> rules.include(o.patcher().rules()));
+        var g = new Generator(all.libraries(), rules);
         var model = g.run();
-        patcher.modelled(model);
-        var java = new TreeMap<String, String>();
-        model.forEach(d -> java.put(d.fullName().replace('.', '/') + ".java", JavaPrinter.print(d)));
-        var stale = new ArrayList<>(patcher.rules().stale());
-        missing.forEach(n -> stale.add("overrides.d.ts " + n));
-        if (!stale.isEmpty()) throw new StalePatch(stale);
-        return new Generation(java, model, g.report(), Generator.api(model), patcher.rules(), pack.integrity());
+        own.patcher().modelled(model);
+        var stale = new ArrayList<>(rules.stale());
+        own.unmatched().forEach(n -> stale.add("overrides.d.ts " + n));
+        if (!stale.isEmpty()) throw new StalePatch(stale.stream().map(own.patcher().ids()::shownIn).toList());
+        var dependencies = new ArrayList<Dependency>();
+        for (var o : all.others()) {
+            var made = new ArrayList<>(o.libraries().stream().flatMap(l -> g.decls(l).stream()).toList());
+            o.patcher().modelled(made);
+            dependencies.add(new Dependency(o.binding(), printed(made)));
+        }
+        directs = own.direct().stream().sorted(Comparator.comparing(b -> b.config().artifact())).toList();
+        return new Generation(printed(model), model, g.report(), Generator.api(model), rules, own.integrity(), dependencies, own.patcher().ids(), config.packages());
     }
 
-    List<TsDecl> overridden(List<TsDecl> own, List<String> missing) throws IOException {
-        var file = dir.resolve("patch/overrides.d.ts");
-        if (!Files.exists(file)) return own;
-        var parsed = DtsParser.parse(file);
-        if (!parsed.diagnostics().isEmpty()) throw new IllegalArgumentException("patch/overrides.d.ts does not parse: line " + parsed.diagnostics().getFirst().line() + ": " + parsed.diagnostics().getFirst().message());
-        return Overrides.apply(own, parsed.decls(), missing);
+    static SortedMap<String, String> printed(List<JDecl> model) {
+        var java = new TreeMap<String, String>();
+        model.forEach(d -> java.put(d.fullName().replace('.', '/') + ".java", JavaPrinter.print(d)));
+        return java;
+    }
+
+    /** npm's hash of a package as the lock has it; null when the lock is about another version. */
+    String knownIntegrity(NpmPackage p) {
+        if (!p.npm().equals(config.npm())) return lock.together().get(p.npm() + " " + p.version());
+        return p.npm().equals(lock.npm()) && p.version().equals(lock.version()) ? lock.integrity() : null;
+    }
+
+    /** The bindings this one's declarations import from, as the lock names them or the last generation found them. */
+    List<Binding> directs() throws IOException {
+        if (directs != null) return directs;
+        directs = new ArrayList<>();
+        if (!lock.dependencies().isEmpty()) try (var s = Files.list(dir.getParent())) {
+            for (var d : s.filter(d -> Files.exists(d.resolve("binding.toml"))).sorted().toList()) {
+                var b = new Binding(d);
+                if (lock.dependencies().containsKey(b.config().artifact())) directs.add(b);
+            }
+        }
+        return directs;
     }
 
     /** Writes the Java, the report, the signatures, the pom and the lock; leaves a file alone when its text is the same. */
@@ -70,8 +87,12 @@ public final class Binding {
         try (var old = Files.walk(out)) { for (var f : old.filter(p -> Files.isRegularFile(p) && !keep.contains(p)).toList()) Files.delete(f); }
         put(dir.resolve("report.jsonl"), g.report().jsonl());
         put(dir.resolve("api.txt"), g.api());
-        lock.npm(config.npm()).version(config.version()).integrity(g.integrity()).generator(VERSION).patch(Digest.sha256(Digest.read(dir, "patch", "src/main/java"))).output(outputDigest(g))
+        lock.npm(config.npm()).version(config.version()).integrity(g.integrity().get(config.npm())).generator(VERSION).patch(Digest.sha256(Digest.read(dir, "patch", "src/main/java"))).output(outputDigest(g.java()))
                 .files(g.java().size());
+        lock.together().clear();
+        config.together().forEach(p -> lock.together().put(p.npm() + " " + p.version(), g.integrity().get(p.npm())));
+        lock.dependencies().clear();
+        for (var b : directs()) lock.dependencies().put(b.config().artifact(), b.version());
         save();
     }
 
@@ -86,9 +107,11 @@ public final class Binding {
         save();
     }
 
-    String outputDigest(Generation g) throws IOException {
+    /** What would be published: the Java, and which bindings it stands on. */
+    public String outputDigest(SortedMap<String, String> java) throws IOException {
         var all = Digest.read(dir, "src/main/java");
-        g.java().forEach((name, text) -> all.put("generated/" + name, text));
+        for (var b : directs()) all.put("dependency/" + b.config().artifact(), b.next().version());
+        java.forEach((name, text) -> all.put("generated/" + name, text));
         return Digest.sha256(all);
     }
 
@@ -115,6 +138,11 @@ public final class Binding {
         var out = new ArrayList<String>();
         if (lock.output() == null) out.add("nothing has been generated yet: ts2jso check");
         else if (!lock.output().equals(lock.checked())) out.add("what is there now has not passed the whole check: ts2jso check");
+        try {
+            for (var b : directs()) if (!b.isReleased()) out.add("it depends on " + b.config().artifact() + " " + b.version() + ", which is not released");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
         if (RUNTIME.endsWith("-SNAPSHOT")) out.add("it depends on teavmfans-ts2jso-runtime " + RUNTIME + ", and Maven Central takes no snapshot dependency");
         return out;
     }

@@ -35,7 +35,7 @@ final class Methods {
             var skip = decls.rules.skip(own, id);
             if (skip != null) { map.report.skip(own, skip, Ts.text(s.f), null); continue; }
             var java = new ArrayList<String>();
-            var notes = x.collecting(() -> one(id, own, name, s, target, literalAt, java));
+            var notes = x.collecting(() -> decls.types.numbersOf(() -> one(id, own, name, s, target, literalAt, java), map.d.id(), id, own));
             map.report.add(own, notes, s.ts != null ? s.ts : name + Ts.text(s.f), java, null);
         }
     }
@@ -53,12 +53,13 @@ final class Methods {
         var literal = literalAt >= 0 && literalAt < g.params().size() && isLiteral(g.params().get(literalAt)) ? literalAt : -1;
         var asName = decls.rules.javaName(own, id);
         var javaName = asName != null ? asName : Names.method(literal < 0 ? name : name + Names.cap(((TLiteral) x.norm(g.params().get(literal).type()).first()).value()));
+        var self = g.returns() != null && x.norm(g.returns()).single() && Ts.is(x.norm(g.returns()).first(), "this");
         var read = decls.types.read(g.returns() == null ? Ts.ANY : g.returns(), false, at);
-        if (decls.rules.asInt(own) && read.type().equals(JType.DOUBLE)) read = new Read(JType.of("int"), null);
+        if (decls.rules.asInt(own) && read.type().equals(JType.DOUBLE)) read = new Read(JType.INT, null);
         for (var args : signatures.expand(g, at, false, literal)) {
-            for (var m : map.glue.call(decls.rules.runtimeName(id, name), javaName, args, read, target)) {
+            for (var m : map.glue.call(decls.rules.runtimeName(id, map.js(name)), javaName, args, read, target)) {
                 var used = Stream.concat(Stream.of(m.returns()), m.params().stream().map(JParam::type)).collect(Collectors.toList());
-                map.add(m.id(own).typeVars(vars.values().stream().filter(v -> used.stream().anyMatch(t -> mentions(t, v))).toList()), s.doc, java);
+                map.add(m.id(own).self(self).typeVars(vars.values().stream().filter(v -> used.stream().anyMatch(t -> mentions(t, v))).toList()), s.doc, java);
             }
         }
     }
@@ -73,8 +74,8 @@ final class Methods {
         for (var i = 0; i < most; i++) {
             var at = i;
             var withLiteral = sigs.stream().filter(s -> at < s.f.params().size() && isLiteral(s.f.params().get(at))).toList();
-            var values = withLiteral.stream().map(s -> Ts.text(s.f.params().get(at).type())).distinct().count();
-            var answers = withLiteral.stream().map(s -> Ts.text(s.f.returns())).distinct().count();
+            var values = withLiteral.stream().map(s -> Ts.key(s.f.params().get(at).type())).distinct().count();
+            var answers = withLiteral.stream().map(s -> Ts.key(s.f.returns())).distinct().count();
             if (values > 1 && answers > 1) return i;
         }
         return -1;
@@ -87,12 +88,14 @@ final class Methods {
         for (var c : all) {
             var own = all.size() == 1 ? id : id + overload(c.sig());
             var java = new ArrayList<String>();
-            var notes = x.collecting(() -> {
+            var notes = x.collecting(() -> decls.types.numbersOf(() -> {
                 var f = (TFunction) Subst.apply(new TFunction(List.of(), c.sig().params(), Ts.VOID, false, false), x.replaced(own, c.sig().typeParams()));
-                for (var args : signatures.expand(f, map.p.at("New"), true, -1))
+                for (var args : signatures.expand(f, map.p.at("New"), true, -1)) {
+                    if (args.stream().anyMatch(a -> decls.fillsMissing(a.type()))) x.note("undefined-in-callback");
                     map.add(Glue.shape(args, new Read(JType.VOID, null), Glue.Target.OBJECT).kind(MethodKind.CONSTRUCTOR).name(map.d.name()).id(own), c.doc(), java);
-            });
-            map.report.add(own, notes, "new " + Ts.text(c.sig()), java, null);
+                }
+            }, map.d.id(), id, own));
+            map.report.add(own, notes, Ts.text(c.sig()), java, null);
         }
     }
 

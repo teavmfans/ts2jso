@@ -15,6 +15,11 @@ final class ObjectTypes {
                 || t instanceof TRef r && x.symbol(t) == null && LibTypes.isObject(r.name());
     }
 
+    /** An object type that is only {@code [key: string]: T} is Record<string, T>. */
+    static TsType plainRecord(TsType t) {
+        return t instanceof TObject o && o.members().size() == 1 && o.members().getFirst() instanceof MIndex i && Ts.isString(i.params().getFirst().type()) ? Ts.ref("Record", Ts.STRING, i.type()) : t;
+    }
+
     /** Every member, inherited ones included, the closest declaration first. */
     List<TsMember> all(TsType t) {
         var out = new ArrayList<TsMember>();
@@ -79,7 +84,7 @@ final class ObjectTypes {
         var keys = x.norm(m.in()).types();
         if (!keys.isEmpty() && m.as() == null && keys.stream().allMatch(k -> Ts.isLiteral(k, LitKind.STRING)))
             return new TObject(keys.stream().map(k -> property(((TLiteral) k).value(), optional, value(m, ((TLiteral) k).value()))).toList());
-        x.note("mapped-type");
+        if (m.as() != null || m.in() instanceof TOperator || !keys.stream().allMatch(k -> Ts.is(k, "string", "any"))) x.note("mapped-type");
         return Ts.ref("Record", Ts.STRING, Subst.apply(m.value(), Map.of(m.key(), Ts.STRING)));
     }
 

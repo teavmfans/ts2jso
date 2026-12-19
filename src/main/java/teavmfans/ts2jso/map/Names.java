@@ -40,13 +40,15 @@ public final class Names {
     /** A type variable: the short TypeScript ones as they are, the long ones with a T so that they never hide a class. */
     static String variable(String s) { return s.length() <= 2 || s.startsWith("T") && Character.isUpperCase(s.charAt(1)) ? s : "T" + cap(s); }
 
-    static String pkg(String root, Scope s) {
-        if (s.module() != null && s.jsPath().isEmpty()) return root + "." + part(s.module());
-        if (s.isGlobal()) return root;
-        return pkg(root, parent(s)) + "." + part(s.path().substring(Math.max(s.path().lastIndexOf('.'), s.path().lastIndexOf('/')) + 1));
+    static String pkg(Scope s) {
+        if (s.isMain() || s.isGlobal()) return s.root();
+        if (s.module() != null && s.jsPath().isEmpty()) return s.root() + "." + part(s.module());
+        return pkg(s.outer()) + "." + part(last(s));
     }
 
-    static Scope parent(Scope s) { return s.outer(); }
+    /** The scope's own name at the end of its path. */
+    static String last(Scope s) { return s.path().substring(s.path().lastIndexOf('#') + 1).replaceFirst("^.*[./]", ""); }
+
     static String part(String s) { var id = s.replaceAll("[^A-Za-z0-9]+", "_").replaceAll("^_+|_+$", "").toLowerCase(); return identifier(id); }
 
     /** How a type is called inside another name: JSArray of File is FileArray. */
