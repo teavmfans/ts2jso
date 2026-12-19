@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 320" role="img" aria-label="Generated and curated code are kept apart: ts2jso writes the generated layer from the .d.ts and a report; the report is the work list for the curated layer, improved by people and AI; application code uses the curated layer, which overlays the generated one and survives regeneration.">
+<style>
+.bg{fill:#ffffff;stroke:#d0d7de}
+.box{fill:#f6f8fa;stroke:#8c959f;stroke-width:1.2}
+.gen{fill:#ffffff;stroke:#8c959f;stroke-width:1.2;stroke-dasharray:5 4}
+.out{fill:#ddf4ff;stroke:#0969da;stroke-width:1.5}
+.ln{stroke:#59636e;stroke-width:1.4;fill:none}
+.hd{fill:#59636e}
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;fill:#1f2328}
+.t{font-size:15px;font-weight:600}
+.s{font-size:12.5px;fill:#59636e}
+.tag{font-size:10.5px;font-weight:700;letter-spacing:.06em;fill:#59636e}
+@media (prefers-color-scheme:dark){
+.bg{fill:#0d1117;stroke:#3d444d}
+.box{fill:#151b23;stroke:#656c76}
+.gen{fill:#0d1117;stroke:#656c76}
+.out{fill:#121d2f;stroke:#4493f8}
+.ln{stroke:#9198a1}
+.hd{fill:#9198a1}
+text{fill:#e6edf3}
+.s,.tag{fill:#9198a1}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" x="0.5" y="0.5" width="999" height="319" rx="12"/>
+
+<rect class="box" x="300" y="16" width="480" height="64" rx="8"/>
+<text class="t" x="540" y="42" text-anchor="middle">Your Java code</text>
+<text class="s" x="540" y="63" text-anchor="middle">compiled by TeaVM to JavaScript or Wasm</text>
+<line class="ln" x1="540" y1="80" x2="540" y2="112" marker-end="url(#a)"/>
+<text class="s" x="550" y="101">uses</text>
+
+<rect class="out" x="300" y="116" width="480" height="84" rx="8"/>
+<text class="t" x="540" y="145" text-anchor="middle">Curated layer</text>
+<text class="s" x="540" y="167" text-anchor="middle">idiomatic names, richer unions, examples, documentation</text>
+<text class="s" x="540" y="187" text-anchor="middle">by people and AI, reviewed; survives every regeneration</text>
+<line class="ln" x1="540" y1="200" x2="540" y2="222" marker-end="url(#a)"/>
+<text class="s" x="550" y="216">overlays, keyed by declaration</text>
+
+<rect class="gen" x="300" y="226" width="480" height="84" rx="8"/>
+<text class="t" x="540" y="255" text-anchor="middle">Generated layer</text>
+<text class="s" x="540" y="277" text-anchor="middle">one-to-one with the .d.ts, rewritten on every new version</text>
+<text class="s" x="540" y="297" text-anchor="middle">never edited by hand</text>
+
+<rect class="box" x="20" y="236" width="210" height="64" rx="8"/>
+<text class="t" x="125" y="262" text-anchor="middle">.d.ts declarations</text>
+<text class="s" x="125" y="284" text-anchor="middle">of an npm package</text>
+<line class="ln" x1="234" y1="268" x2="296" y2="268" marker-end="url(#a)"/>
+<text class="s" x="265" y="259" text-anchor="middle">ts2jso</text>
+
+<rect class="gen" x="830" y="236" width="150" height="64" rx="8"/>
+<text class="t" x="905" y="262" text-anchor="middle">Report</text>
+<text class="s" x="905" y="284" text-anchor="middle">what was simplified</text>
+<line class="ln" x1="784" y1="268" x2="826" y2="268" marker-end="url(#a)"/>
+<text class="s" x="805" y="259" text-anchor="middle">writes</text>
+<path class="ln" d="M905 236V158H788" marker-end="url(#a)"/>
+<text class="s" x="913" y="200">work list</text>
+</svg>

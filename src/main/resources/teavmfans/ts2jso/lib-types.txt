@@ -1,0 +1,44 @@
+# TypeScript name, Java class, number of type arguments, class or interface, how to test a value at run time
+# (instanceof, or a method of teavmfans.ts2jso.runtime.Is; none when there is no test)
+Promise             org.teavm.jso.core.JSPromise                  1 class     instanceof
+PromiseLike         org.teavm.jso.core.JSPromise                  1 class     instanceof
+Array               org.teavm.jso.core.JSArray                    1 interface array
+ReadonlyArray       org.teavm.jso.core.JSArrayReader              1 interface array
+Map                 org.teavm.jso.core.JSMap                      2 class     instanceof
+ReadonlyMap         org.teavm.jso.core.JSMap                      2 class     instanceof
+Set                 teavmfans.ts2jso.runtime.JSSet                1 class     instanceof
+ReadonlySet         teavmfans.ts2jso.runtime.JSSet                1 class     instanceof
+WeakMap             org.teavm.jso.core.JSWeakMap                  2 class     instanceof
+Date                org.teavm.jso.core.JSDate                     0 class     instanceof
+RegExp              org.teavm.jso.core.JSRegExp                   0 class     instanceof
+Error               org.teavm.jso.core.JSError                    0 class     instanceof
+TypeError           org.teavm.jso.core.JSError                    0 class     instanceof
+RangeError          org.teavm.jso.core.JSError                    0 class     instanceof
+Function            org.teavm.jso.core.JSFunction                 0 interface function
+ArrayBuffer         org.teavm.jso.typedarrays.ArrayBuffer         0 class     instanceof
+ArrayBufferLike     org.teavm.jso.typedarrays.ArrayBuffer         0 class     instanceof
+SharedArrayBuffer   org.teavm.jso.typedarrays.SharedArrayBuffer   0 class     instanceof
+ArrayBufferView     org.teavm.jso.typedarrays.ArrayBufferView     0 interface view
+DataView            org.teavm.jso.typedarrays.DataView            0 class     instanceof
+Int8Array           org.teavm.jso.typedarrays.Int8Array           0 class     instanceof
+Uint8Array          org.teavm.jso.typedarrays.Uint8Array          0 class     instanceof
+Uint8ClampedArray   org.teavm.jso.typedarrays.Uint8ClampedArray   0 class     instanceof
+Int16Array          org.teavm.jso.typedarrays.Int16Array          0 class     instanceof
+Uint16Array         org.teavm.jso.typedarrays.Uint16Array         0 class     instanceof
+Int32Array          org.teavm.jso.typedarrays.Int32Array          0 class     instanceof
+Uint32Array         org.teavm.jso.typedarrays.Uint32Array         0 class     instanceof
+Float32Array        org.teavm.jso.typedarrays.Float32Array        0 class     instanceof
+Float64Array        org.teavm.jso.typedarrays.Float64Array        0 class     instanceof
+BigInt64Array       org.teavm.jso.typedarrays.BigInt64Array       0 class     instanceof
+BigUint64Array      teavmfans.ts2jso.runtime.BigUint64Array       0 class     instanceof
+Record              teavmfans.ts2jso.runtime.JSRecord             1 interface
+Iterable            teavmfans.ts2jso.runtime.JSIterable           1 interface iterable
+Iterator            teavmfans.ts2jso.runtime.JSIterator           1 interface
+IterableIterator    teavmfans.ts2jso.runtime.JSIterator           1 interface iterable
+IteratorResult      teavmfans.ts2jso.runtime.JSIteratorResult     1 interface
+Generator           teavmfans.ts2jso.runtime.JSIterator           1 interface iterable
+AsyncIterable       teavmfans.ts2jso.runtime.JSAsyncIterable      1 interface asyncIterable
+AsyncIterator       teavmfans.ts2jso.runtime.JSAsyncIterator      1 interface
+AsyncIterableIterator teavmfans.ts2jso.runtime.JSAsyncIterator    1 interface asyncIterable
+AsyncGenerator      teavmfans.ts2jso.runtime.JSAsyncIterator      1 interface asyncIterable
+Disposable          teavmfans.ts2jso.runtime.JSDisposable         0 interface

@@ -1,0 +1,69 @@
+package teavmfans.ts2jso.binding;
+
+import module java.base;
+import module java.net.http;
+
+/** npm packages by exact version, checked against npm's own hash and kept in ~/teavmfans/ts2jso/npm. */
+public final class Npm {
+    static final Path CACHE = Path.of(System.getProperty("user.home"), "teavmfans", "ts2jso", "npm");
+    static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(20)).build();
+
+    private Npm() {}
+
+    /** A package on disk: its folder and the hash it was checked against. */
+    public record Pack(Path folder, String integrity) {}
+
+    public static Pack get(String name, String version, String expected) throws IOException {
+        var base = CACHE.resolve(name.replace('/', '+') + "-" + version);
+        var tgz = Path.of(base + ".tgz");
+        var integrityFile = Path.of(base + ".integrity");
+        if (!Files.exists(tgz) || !Files.exists(integrityFile)) {
+            var dist = Json.tree(new String(fetch("https://registry.npmjs.org/" + name.replace("/", "%2f") + "/" + version), StandardCharsets.UTF_8)).path("dist");
+            Files.createDirectories(CACHE);
+            Files.write(tgz, fetch(dist.path("tarball").asText()));
+            Files.writeString(integrityFile, dist.path("integrity").asText());
+        }
+        var integrity = Files.readString(integrityFile);
+        var actual = "sha512-" + Base64.getEncoder().encodeToString(Digest.of("SHA-512", Files.readAllBytes(tgz)));
+        if (!integrity.equals(actual)) throw new IOException("npm package damaged: " + tgz + " is " + actual + ", npm says " + integrity);
+        if (expected != null && !expected.equals(actual)) throw new IOException(name + " " + version + " is not the file the lock names: " + actual + " instead of " + expected);
+        if (!Files.isDirectory(base)) unpack(tgz, base);
+        return new Pack(base, integrity);
+    }
+
+    static byte[] fetch(String url) throws IOException {
+        try {
+            var r = HTTP.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(5)).build(), HttpResponse.BodyHandlers.ofByteArray());
+            if (r.statusCode() != 200) throw new IOException(url + " answered " + r.statusCode());
+            return r.body();
+        } catch (InterruptedException e) {
+            throw new InterruptedIOException(url);
+        }
+    }
+
+    /** A tar file is 512-byte blocks: a header with name, size and type, then the content. */
+    static void unpack(Path tgz, Path into) throws IOException {
+        var temp = Files.createTempDirectory(CACHE, "unpack");
+        try (var in = new GZIPInputStream(Files.newInputStream(tgz))) {
+            for (var h = in.readNBytes(512); h.length == 512 && h[0] != 0; h = in.readNBytes(512)) {
+                var prefix = text(h, 345, 155);
+                var name = (prefix.isEmpty() ? "" : prefix + "/") + text(h, 0, 100);
+                var size = Long.parseLong(text(h, 124, 12).trim(), 8);
+                var data = in.readNBytes((int) size);
+                in.skipNBytes((512 - size % 512) % 512);
+                var target = temp.resolve(name.contains("/") ? name.substring(name.indexOf('/') + 1) : name).normalize();
+                if (!target.startsWith(temp)) throw new IOException("path outside the package: " + name);
+                if (h[156] != '0' && h[156] != 0) continue;
+                Files.createDirectories(target.getParent());
+                Files.write(target, data);
+            }
+        }
+        Files.move(temp, into);
+    }
+
+    static String text(byte[] h, int at, int length) {
+        var end = at;
+        while (end < at + length && h[end] != 0) end++;
+        return new String(h, at, end - at, StandardCharsets.UTF_8);
+    }
+}

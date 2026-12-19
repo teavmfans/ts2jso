@@ -1,0 +1,7 @@
+package teavmfans.ts2jso.lex;
+
+public enum TokKind {
+    IDENT, STRING, NUMBER, BIGINT, PRIVATE_NAME, PUNCT,
+    TEMPLATE_FULL, TEMPLATE_HEAD, TEMPLATE_MID, TEMPLATE_TAIL,
+    EOF
+}

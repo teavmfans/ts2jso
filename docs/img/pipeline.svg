@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 350" role="img" aria-label="ts2jso pipeline: .d.ts files are parsed into a syntax tree (built), lowered into a small core, mapped and printed as TeaVM JSO Java, and compile-checked; lowering and mapping write a JSON report of what was simplified or skipped.">
+<style>
+.bg{fill:#ffffff;stroke:#d0d7de}
+.box{fill:#f6f8fa;stroke:#8c959f;stroke-width:1.2}
+.built{fill:#dafbe1;stroke:#1a7f37;stroke-width:1.6}
+.plan{fill:#ffffff;stroke:#8c959f;stroke-width:1.2;stroke-dasharray:5 4}
+.ln{stroke:#59636e;stroke-width:1.4;fill:none}
+.ok{stroke:#1a7f37}
+.dash{stroke-dasharray:5 4}
+.hd{fill:#59636e}
+.hdok{fill:#1a7f37}
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;fill:#1f2328}
+.t{font-size:15px;font-weight:600}
+.s{font-size:12.5px;fill:#59636e}
+.lbl{font-size:12.5px;fill:#59636e}
+.tag{font-size:10.5px;font-weight:700;letter-spacing:.06em;fill:#59636e}
+.tagok{fill:#1a7f37}
+@media (prefers-color-scheme:dark){
+.bg{fill:#0d1117;stroke:#3d444d}
+.box{fill:#151b23;stroke:#656c76}
+.built{fill:#12261e;stroke:#3fb950}
+.plan{fill:#0d1117;stroke:#656c76}
+.ln{stroke:#9198a1}
+.ok{stroke:#3fb950}
+.hd{fill:#9198a1}
+.hdok{fill:#3fb950}
+text{fill:#e6edf3}
+.s,.lbl,.tag{fill:#9198a1}
+.tagok{fill:#3fb950}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0L10 5L0 10z"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hdok" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" x="0.5" y="0.5" width="1039" height="349" rx="12"/>
+
+<text class="tag" x="100" y="32" text-anchor="middle">INPUT</text>
+<rect class="box" x="20" y="40" width="160" height="70" rx="8"/>
+<text class="t" x="100" y="70" text-anchor="middle">.d.ts files</text>
+<text class="s" x="100" y="92" text-anchor="middle">an npm package</text>
+
+<text class="tag tagok" x="310" y="32" text-anchor="middle">BUILT</text>
+<rect class="built" x="230" y="40" width="160" height="70" rx="8"/>
+<text class="t" x="310" y="70" text-anchor="middle">Syntax tree</text>
+<text class="s" x="310" y="92" text-anchor="middle">every .d.ts construct</text>
+
+<text class="tag" x="520" y="32" text-anchor="middle">PLANNED</text>
+<rect class="plan" x="440" y="40" width="160" height="70" rx="8"/>
+<text class="t" x="520" y="70" text-anchor="middle">Core tree</text>
+<text class="s" x="520" y="92" text-anchor="middle">a small TS subset</text>
+
+<text class="tag" x="730" y="32" text-anchor="middle">PLANNED</text>
+<rect class="plan" x="650" y="40" width="160" height="70" rx="8"/>
+<text class="t" x="730" y="70" text-anchor="middle">Java sources</text>
+<text class="s" x="730" y="92" text-anchor="middle">TeaVM JSO bindings</text>
+
+<text class="tag" x="940" y="32" text-anchor="middle">PLANNED</text>
+<rect class="plan" x="860" y="40" width="160" height="70" rx="8"/>
+<text class="t" x="940" y="70" text-anchor="middle">Compile check</text>
+<text class="s" x="940" y="92" text-anchor="middle">javac + TeaVM</text>
+
+<line class="ln ok" x1="184" y1="78" x2="224" y2="78" marker-end="url(#ag)"/>
+<text class="lbl" x="205" y="68" text-anchor="middle">parse</text>
+<line class="ln dash" x1="394" y1="78" x2="434" y2="78" marker-end="url(#a)"/>
+<text class="lbl" x="415" y="68" text-anchor="middle">lower</text>
+<line class="ln dash" x1="604" y1="78" x2="644" y2="78" marker-end="url(#a)"/>
+<text class="lbl" x="625" y="68" text-anchor="middle">map</text>
+<line class="ln dash" x1="814" y1="78" x2="854" y2="78" marker-end="url(#a)"/>
+<text class="lbl" x="835" y="68" text-anchor="middle">compile</text>
+
+<line class="ln dash" x1="415" y1="84" x2="415" y2="150"/>
+<rect class="plan" x="230" y="150" width="370" height="150" rx="8"/>
+<text class="t" x="246" y="176">Lowering, one small tested step each</text>
+<text class="s" x="246" y="201">merge repeated declarations</text>
+<text class="s" x="246" y="222">interface + var with new(…) → one class</text>
+<text class="s" x="246" y="243">name inline object types</text>
+<text class="s" x="246" y="264">expand Partial, Pick, Omit, Record</text>
+<text class="s" x="246" y="285">split parameter unions into overloads</text>
+
+<rect class="plan" x="650" y="190" width="370" height="80" rx="8"/>
+<text class="t" x="666" y="216">Report, one JSON line per declaration</text>
+<text class="s" x="666" y="238">generated · simplified · skipped</text>
+<text class="s" x="666" y="258">with the reason and the original TypeScript</text>
+<line class="ln dash" x1="604" y1="232" x2="644" y2="232" marker-end="url(#a)"/>
+<text class="lbl" x="625" y="223" text-anchor="middle">writes</text>
+<line class="ln dash" x1="730" y1="114" x2="730" y2="184" marker-end="url(#a)"/>
+<text class="lbl" x="740" y="154">writes</text>
+
+<rect class="built" x="20" y="318" width="22" height="14" rx="3"/>
+<text class="lbl" x="50" y="330">built</text>
+<rect class="plan" x="100" y="318" width="22" height="14" rx="3"/>
+<text class="lbl" x="130" y="330">planned</text>
+</svg>

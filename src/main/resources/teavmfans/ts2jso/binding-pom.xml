@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by ts2jso from binding.toml and binding.lock.json. Change those, not this file. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>@group@</groupId>
+    <artifactId>@artifact@</artifactId>
+    <version>@version@</version>
+    <name>@artifact@</name>
+    <description>@description@</description>
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.release>21</maven.compiler.release>
+        <teavm.version>0.17.0</teavm.version>
+        <ts2jso.version>@generator@</ts2jso.version>
+        <ts2jso.npm.package>@npm@</ts2jso.npm.package>
+        <ts2jso.npm.version>@npmVersion@</ts2jso.npm.version>
+        <ts2jso.npm.integrity>@integrity@</ts2jso.npm.integrity>
+        <ts2jso.patch.sha256>@patch@</ts2jso.patch.sha256>
+    </properties>
+    <dependencies>
+        <dependency><groupId>io.github.teavmfans</groupId><artifactId>teavmfans-ts2jso-runtime</artifactId><version>@runtime@</version></dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.6.1</version>
+                <executions>
+                    <execution>
+                        <phase>generate-sources</phase>
+                        <goals><goal>add-source</goal></goals>
+                        <configuration><sources><source>@generated@</source></sources></configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.14.0</version>
+                <configuration><testExcludes><testExclude>**</testExclude></testExcludes></configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-source-plugin</artifactId>
+                <version>3.3.1</version>
+                <executions><execution><goals><goal>jar-no-fork</goal></goals></execution></executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

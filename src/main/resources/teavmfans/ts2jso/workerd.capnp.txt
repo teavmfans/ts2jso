@@ -1,0 +1,12 @@
+using Workerd = import "/workerd/workerd.capnp";
+
+const config :Workerd.Config = (
+  services = [(name = "main", worker = (
+    modules = [(name = "harness", esModule = embed "harness.js"), (name = "tests", esModule = embed "tests.js")],
+    compatibilityDate = "@date@",
+    compatibilityFlags = [@flags@],
+    durableObjectNamespaces = [(className = "Harness", uniqueKey = "harness", enableSql = true)],
+    durableObjectStorage = (localDisk = "disk"),
+    bindings = [(name = "HARNESS", durableObjectNamespace = "Harness")],
+  )), (name = "disk", disk = (path = "storage", writable = true))],
+);

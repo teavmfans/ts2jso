@@ -1,0 +1,42 @@
+import { run } from "tests";
+
+const questions = @questions@;
+
+async function target(q, modules) {
+  let v = globalThis;
+  if (q.module) {
+    try { v = modules[q.module] ??= await import(q.module); } catch { return undefined; }
+  }
+  for (const p of q.path ?? []) v = v === undefined || v === null ? undefined : v[p];
+  return v;
+}
+
+async function conformance() {
+  const missing = [], modules = {};
+  let asked = 0;
+  for (const q of questions) {
+    const v = await target(q, modules);
+    asked++;
+    if (q.kind === "class" ? typeof v !== "function" : v === undefined) { missing.push(q.id); continue; }
+    for (const name in q.members) { asked++; if (!(name in v.prototype)) missing.push(q.members[name]); }
+    for (const name in q.statics) { asked++; if (!(name in v)) missing.push(q.statics[name]); }
+  }
+  return { asked, missing };
+}
+
+// The tests run inside a Durable Object, so that storage and SQL are within their reach.
+export class Harness {
+  constructor(state, env) { this.state = state; this.env = env; }
+  async fetch() {
+    const answer = await conformance();
+    answer.tests = run ? await run(this.state, this.env) : "";
+    return Response.json(answer);
+  }
+}
+
+export default {
+  async test(controller, env) {
+    const answer = await env.HARNESS.get(env.HARNESS.idFromName("tests")).fetch("http://tests/");
+    console.log("TS2JSO " + (await answer.text()));
+  },
+};

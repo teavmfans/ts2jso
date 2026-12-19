@@ -1,0 +1,28 @@
+package teavmfans.ts2jso.generated;
+
+import org.teavm.jso.*;
+import org.teavm.jso.core.*;
+
+public final class TestMain {
+    interface Body { void run() throws Throwable; }
+
+    public static void main(String[] args) {}
+
+    static void one(StringBuilder out, String name, Body body) {
+        try {
+            body.run();
+            out.append("ok\t").append(name).append('\n');
+        } catch (Throwable t) {
+            out.append("FAIL\t").append(name).append('\t').append(String.valueOf(t).replace('\n', ' ')).append('\n');
+        }
+    }
+
+    @JSExport
+    public static JSPromise<JSString> run(JSObject state, JSObject env) {
+        return JSPromise.callAsync(() -> {
+            var out = new StringBuilder();
+//@calls@
+            return JSString.valueOf(out.toString());
+        });
+    }
+}

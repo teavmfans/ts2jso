@@ -1,0 +1,7 @@
+title: ts2jso
+description: Java bindings for TeaVM, generated from TypeScript declaration files
+theme: jekyll-theme-primer
+exclude:
+  - src
+  - target
+  - pom.xml

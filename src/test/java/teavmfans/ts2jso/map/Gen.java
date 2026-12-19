@@ -1,0 +1,47 @@
+package teavmfans.ts2jso.map;
+
+import module java.base;
+import teavmfans.ts2jso.parse.DtsParser;
+import teavmfans.ts2jso.patch.*;
+import teavmfans.ts2jso.print.JavaPrinter;
+import teavmfans.ts2jso.report.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Generates from a few lines of TypeScript, for tests. */
+public final class Gen {
+    public final Map<String, String> java = new TreeMap<>();
+    public final Report report;
+    public final Rules rules;
+
+    public Gen(String typescript, LibraryPatch patch) { this(typescript, patched(patch)); }
+
+    static Patcher patched(LibraryPatch patch) {
+        var p = new Patcher();
+        patch.apply(p);
+        return p;
+    }
+
+    public Gen(String typescript, Patcher patcher) {
+        var parsed = DtsParser.parse("test.d.ts", typescript);
+        assertTrue(parsed.diagnostics().isEmpty(), () -> "does not parse: " + parsed.diagnostics());
+        rules = patcher.rules();
+        var g = new Generator("t", patcher.parsed(parsed.decls()), rules);
+        var decls = g.run();
+        patcher.modelled(decls);
+        decls.forEach(d -> java.put(d.fullName().substring(2), JavaPrinter.print(d)));
+        report = g.report();
+    }
+
+    static Gen of(String typescript) { return new Gen(typescript, _ -> {}); }
+
+    void has(String type, String... lines) {
+        var text = java.get(type);
+        assertNotNull(text, () -> "no " + type + " in " + java.keySet());
+        for (var l : lines) assertTrue(text.contains(l), () -> "missing: " + l + "\nin:\n" + text);
+    }
+
+    void hasNot(String type, String... lines) { for (var l : lines) assertFalse(java.get(type).contains(l), () -> "should not be there: " + l + "\nin:\n" + java.get(type)); }
+
+    ReportLine line(String id) { return report.lines().stream().filter(l -> l.id().equals(id)).findFirst().orElseThrow(() -> new AssertionError("no report line " + id)); }
+}

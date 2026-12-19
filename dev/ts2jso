@@ -1,0 +1,6 @@
+#!/bin/bash
+# ts2jso from the build folder, for work on ts2jso itself: mvn install first.
+here="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
+case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) sep=';' ;; *) sep=':' ;; esac
+[ -f "$here/target/cp.txt" ] || (cd "$here" && mvn -q dependency:build-classpath -Dmdep.outputFile=target/cp.txt)
+exec java -Xmx1500m -XX:+UseSerialGC -cp "$here/target/classes$sep$(cat "$here/target/cp.txt")" teavmfans.ts2jso.Main "$@"
