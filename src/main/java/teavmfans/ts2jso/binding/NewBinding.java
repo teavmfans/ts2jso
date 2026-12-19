@@ -10,10 +10,11 @@ public final class NewBinding {
 
     public NewBinding(Path dir) { this.dir = dir; }
 
-    public static String toml(NpmPackage first, List<NpmPackage> together) {
+    public static String toml(NpmPackage first, List<NpmPackage> together, Map<String, String> npmDependencies) {
         var out = new StringBuilder("# The TypeScript declarations of " + first.npm() + " as TeaVM bindings.\n" + lines(first)
                 + "artifact = \"teavmfans-ts-" + Npm.part(first.npm()) + "\"\n\n# The AI step runs only when something is open (auto), never, or on request.\ncuration = \"auto\"\nallowed = []\n\n"
                 + "# Where the checks run: bun, by exact version, with the real library.\nruntime = \"bun\"\nruntimeVersion = \"1.5.0\"\n");
+        if (!npmDependencies.isEmpty()) out.append("\n# What the library needs when it runs and has no binding.\nnpmDependencies = { " + npmDependencies.entrySet().stream().map(e -> "\"" + e.getKey() + "\" = \"" + e.getValue() + "\"").collect(Collectors.joining(", ")) + " }\n");
         for (var t : together) out.append("\n# Imports this package and is imported by it.\n[[together]]\n").append(lines(t));
         return out.toString();
     }
@@ -27,6 +28,23 @@ public final class NewBinding {
         for (var p : b.config().packages()) {
             var decls = DtsParser.parse(Npm.get(p.npm(), p.version(), null).folder().resolve(p.types())).decls();
             for (var module : Library.of(null, decls).imports()) out.put(module, where(b, Npm.packageOf(module)));
+        }
+        return out;
+    }
+
+    /** The npm packages that the library, or one of these, needs when it runs and that have no binding beside the new one; each in its latest version. */
+    public SortedMap<String, String> withoutBinding() throws IOException {
+        var b = new Binding(dir);
+        var out = new TreeMap<String, String>();
+        var open = new ArrayDeque<>(b.config().packages());
+        while (!open.isEmpty()) {
+            var p = open.pop();
+            for (var name : Npm.dependencies(Npm.get(p.npm(), p.version(), null).folder()).keySet()) {
+                if (out.containsKey(name) || !where(b, name).startsWith("has no binding")) continue;
+                var found = new NpmPackage().npm(name).version(Npm.latest(name));
+                out.put(name, found.version());
+                open.push(found);
+            }
         }
         return out;
     }

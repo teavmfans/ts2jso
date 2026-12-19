@@ -47,7 +47,7 @@ public final class Binding {
             dependencies.add(new Dependency(o.binding(), printed(made)));
         }
         directs = own.direct().stream().sorted(Comparator.comparing(b -> b.config().artifact())).toList();
-        return new Generation(printed(model), model, g.report(), Generator.api(model), rules, own.integrity(), dependencies, own.patcher().ids(), config.packages());
+        return new Generation(printed(model), model, g.report(), Generator.api(model), rules, own.integrity(), dependencies, own.patcher().ids(), config.atRuntime());
     }
 
     static SortedMap<String, String> printed(List<JDecl> model) {

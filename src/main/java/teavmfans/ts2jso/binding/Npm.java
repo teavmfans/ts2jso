@@ -50,7 +50,28 @@ public final class Npm {
         return module.startsWith("@") && parts.length > 1 ? parts[0] + "/" + parts[1] : parts[0];
     }
 
+    static String latest(String name) throws IOException {
+        return Json.tree(new String(fetch("https://registry.npmjs.org/" + name.replace("/", "%2f") + "/latest"), StandardCharsets.UTF_8)).path("version").asText();
+    }
+
+    /** What a package says it needs when it runs: names and version ranges. */
+    public static SortedMap<String, String> dependencies(Path folder) throws IOException {
+        var out = new TreeMap<String, String>();
+        Json.tree(Files.readString(folder.resolve("package.json"))).path("dependencies").properties().forEach(e -> out.put(e.getKey(), e.getValue().asText()));
+        return out;
+    }
+
+    /** Tries again a few times when the connection fails; an answer, also a bad one, counts. */
     static byte[] fetch(String url) throws IOException {
+        for (var i = 1; ; i++) {
+            try { return fetchOnce(url); } catch (ConnectException | HttpTimeoutException e) {
+                if (i == 4) throw new IOException("no connection to " + URI.create(url).getHost() + " after " + i + " tries", e);
+                LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(2L * i));
+            }
+        }
+    }
+
+    static byte[] fetchOnce(String url) throws IOException {
         try {
             var r = HTTP.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(5)).build(), HttpResponse.BodyHandlers.ofByteArray());
             if (r.statusCode() != 200) throw new IOException(url + " answered " + r.statusCode());

@@ -10,7 +10,7 @@ import teavmfans.ts2jso.scope.*;
 
 /** From a library's TypeScript declarations to its Java types. */
 public final class Generator {
-    /** One wrapper for each function, so that a listener can be taken away again. */
+    /** For a Java lambda, not for a function that came from JavaScript: its default parameters need undefined. One wrapper for each, so that a listener can be taken away again. */
     static final String FILL = "if (!f) return f; if (!f.$filled) f.$filled = function() { var a = []; for (var i = 0; i < %d || i < arguments.length; i++) a.push(arguments[i] === undefined ? null : arguments[i]); return f.apply(this, a); }; return f.$filled;";
 
     final Program program;
@@ -96,7 +96,12 @@ public final class Generator {
             var f = map.decls.byName.get(name);
             if (map.decls.library(f.pkg()) == lib) f.converter(d.fullName());
             var type = JType.of(name, f.typeVars().stream().map(_ -> JType.ANY_ARG).toList());
-            d.methods().add(new JMethod().kind(MethodKind.CALL).name("of").jsName("of").isStatic(true).returns(JType.JS_FUNCTION).params(List.of(JParam.of("f", type))).script(f.fillsUpTo() == null ? "return f;" : FILL.formatted(f.fillsUpTo())));
+            var params = List.of(JParam.of("f", type));
+            if (f.fillsUpTo() == null) d.methods().add(new JMethod().kind(MethodKind.CALL).name("of").jsName("of").isStatic(true).returns(JType.JS_FUNCTION).params(params).script("return f;"));
+            else {
+                d.methods().add(new JMethod().kind(MethodKind.CALL).name("filled").jsName("filled").isStatic(true).isPrivate(true).returns(JType.JS_FUNCTION).params(params).script(FILL.formatted(f.fillsUpTo())));
+                d.methods().add(new JMethod().kind(MethodKind.GLUE).name("of").isStatic(true).returns(JType.JS_FUNCTION).params(params).body("return " + Unions.IS + ".function(f) ? " + Read.JS + ".orNull(f) : filled(f);"));
+            }
         }
     }
 

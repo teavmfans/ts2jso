@@ -17,7 +17,12 @@ final class Bun extends TestRuntime {
     JsonNode run(String questions, boolean tests) throws IOException, InterruptedException {
         var exe = binary("@oven/" + platform("bun-windows-x64", "bun-darwin-x64", "bun-darwin-aarch64", "bun-linux-x64", "bun-linux-aarch64"), config.runtimeVersion(), "bun").toString();
         if (!tests) Files.writeString(folder.resolve("tests.js"), "export const run = null;\n");
-        for (var p : packages) copy(Npm.get(p.npm(), p.version(), null).folder(), folder.resolve("node_modules").resolve(p.npm()));
+        for (var p : packages) {
+            var from = Npm.get(p.npm(), p.version(), null).folder();
+            for (var need : Npm.dependencies(from).entrySet()) if (packages.stream().noneMatch(q -> q.npm().equals(need.getKey())))
+                throw new IOException(p.npm() + " needs " + need.getKey() + " " + need.getValue() + " when it runs, which has no binding: name it with its exact version under npmDependencies in binding.toml");
+            copy(from, folder.resolve("node_modules").resolve(p.npm()));
+        }
         Files.writeString(folder.resolve("package.json"), "{\"type\": \"module\", \"private\": true}\n");
         Files.writeString(folder.resolve("harness.js"), harness("harness-bun.js.txt", questions).replace("@dom@", config.happyDomVersion() == null ? "null" : Json.line(happyDom(exe).toUri().toString())));
         return answer("bun", List.of(exe, "run", "harness.js"));

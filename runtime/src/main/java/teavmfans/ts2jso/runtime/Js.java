@@ -1,6 +1,7 @@
 package teavmfans.ts2jso.runtime;
 
 import java.util.*;
+import java.util.function.Function;
 import org.teavm.jso.*;
 import org.teavm.jso.core.*;
 
@@ -57,6 +58,13 @@ public final class Js {
     }
 
     public static JSObject[] all(JSObject... vs) { return vs; }
+
+    /** Each element converted, for a list of callbacks. */
+    public static <T> JSObject[] each(T[] vs, Function<T, JSObject> to) {
+        var out = new JSObject[vs.length];
+        for (var i = 0; i < vs.length; i++) out[i] = to.apply(vs[i]);
+        return out;
+    }
 
     public static Integer integer(JSObject v) { return Is.missing(v) ? null : (Integer) ((JSNumber) v).intValue(); }
     public static Double num(JSObject v) { return Is.missing(v) ? null : ((JSNumber) v).doubleValue(); }

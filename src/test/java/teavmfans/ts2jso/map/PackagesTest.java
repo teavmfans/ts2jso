@@ -157,4 +157,11 @@ class PackagesTest {
 
     @Test
     void anyMayBeNothing() { Gen.packages("my-model", "export declare class T { meta(key: string): any; }").has("T", "public JSObject meta(String key) { return Js.call(this, \"meta\", Js.of(key)); }"); }
+
+    @Test
+    void aConstantOfAFunctionTypeCanBeCalledAndHandedOn() {
+        var g = Gen.packages("my-state", "export type Command = (state: string, dispatch?: (n: number) => void) => boolean;", "my-commands", "import { Command } from 'my-state';\nexport declare const undo: Command;\nexport declare function chain(...commands: readonly Command[]): Command;");
+        g.has("MyCommands", "import my_state.CommandDispatch;", "boolean undo(String state, CommandDispatch dispatch)", "Command undo();", "Command chain(Command... commands) { return ", "Js.each(commands, f -> Functions.of(f))");
+        g.has("Functions", "return Is.function(f) ? Js.orNull(f) : filled(f);");
+    }
 }

@@ -11,6 +11,8 @@ ReadonlySet         teavmfans.ts2jso.runtime.JSSet                1 class     in
 WeakMap             org.teavm.jso.core.JSWeakMap                  2 class     instanceof
 Date                org.teavm.jso.core.JSDate                     0 class     instanceof
 RegExp              org.teavm.jso.core.JSRegExp                   0 class     instanceof
+RegExpMatchArray    teavmfans.ts2jso.runtime.JSRegExpMatch        0 interface array
+RegExpExecArray     teavmfans.ts2jso.runtime.JSRegExpMatch        0 interface array
 Error               org.teavm.jso.core.JSError                    0 class     instanceof
 TypeError           org.teavm.jso.core.JSError                    0 class     instanceof
 RangeError          org.teavm.jso.core.JSError                    0 class     instanceof

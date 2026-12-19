@@ -115,8 +115,13 @@ final class MemberMap {
             var asName = decls.rules.javaName(id, id);
             var javaName = asName != null ? asName : Names.method(name);
             var f = callable(type, optional);
-            if (f != null) { methods.overloads(name, List.of(new Methods.Sig(f, first instanceof MProperty q ? q.doc() : null, false, text(first))), target); if (!d.data()) return; }
-            else {
+            if (f != null) {
+                var named = x.symbol(x.norm(type).first());
+                methods.overloads(name, List.of(new Methods.Sig(f, first instanceof MProperty q ? q.doc() : null, false, text(first), named == null ? null : p.named(Names.pkg(named.scope()), Names.type(named.scope().shownName(named.name()))))), target);
+                if (named != null && !d.data() && d.methods().stream().noneMatch(m -> m.key().equals(javaName + "()")))
+                    glue.reader(decls.rules.runtimeName(id, js(name)), javaName, new Read(decls.types.reference(x.norm(type).first(), at), null), target).forEach(m -> add(m.id(id), "/** The function itself, to hand it on. */", java));
+                if (!d.data()) return;
+            } else {
                 var r = decls.types.read(type, optional, at);
                 if (r.type().equals(JType.VOID)) r = new Read(JType.JS, "%s");
                 if (decls.rules.asInt(id)) r = r.glue() == null ? new Read(JType.INT, null) : new Read(JType.BOXED_INT, Read.JS + ".integer(%s)");

@@ -194,7 +194,23 @@ interface Keys { bind(key: string, command: Command): void }
     default void bind(String key, Command command) { Js.call(this, "bind", Js.of(key), Functions.of(command)); }
 ```
 
-`Command.js(lambda)` makes the JavaScript function by hand, for the places that take any function: a dictionary of them, or `JSFunction` itself. A number, a boolean or a union that may be missing stays a `JSObject` inside a callback, because TeaVM hands it over unconverted: use `Js.num(x)`, `Js.bool(x)` or the union's `from(x)`.
+`Command.js(lambda)` makes the JavaScript function by hand, for the places that take any function: a dictionary of them, or `JSFunction` itself. A function that came from JavaScript goes back as it is. A number, a boolean or a union that may be missing stays a `JSObject` inside a callback, because TeaVM hands it over unconverted: use `Js.num(x)`, `Js.bool(x)` or the union's `from(x)`.
+
+A constant whose type is a declared function type can be called, and it can be handed on as a value:
+
+```ts
+type Action = (state: Date, dispatch?: (change: string) => void) => boolean;
+declare const undo: Action;
+declare function chain(...actions: Action[]): Action;
+```
+
+```java
+    @JSTopLevel public static native boolean undo(JSDate state, ActionDispatch dispatch);
+    @JSTopLevel @JSProperty("undo") public static native Action undo();
+    public static Action chain(Action... actions) { return Js.orNull(chain$(Js.each(actions, f -> Functions.of(f)))); }
+```
+
+So `chain(undo(), (state, dispatch) -> ...)` mixes the library's functions and your own.
 
 ## Type arguments
 

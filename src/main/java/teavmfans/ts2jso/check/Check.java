@@ -110,7 +110,7 @@ public final class Check {
         score.tests((int) lines.stream().filter(l -> l.startsWith("ok")).count());
     }
 
-    static List<NpmPackage> packages(Generation g) { return Stream.concat(g.packages().stream(), g.dependencies().stream().flatMap(d -> d.binding().config().packages().stream())).toList(); }
+    static List<NpmPackage> packages(Generation g) { return Stream.concat(g.packages().stream(), g.dependencies().stream().flatMap(d -> d.binding().config().atRuntime().stream())).toList(); }
 
     List<String> missing(JsonNode answer) {
         var out = new ArrayList<String>();

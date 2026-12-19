@@ -24,9 +24,13 @@ final class InitCommand implements Callable<Integer> {
         var dir = bindings.resolve(Npm.part(first.npm()).replace('_', '-')).toAbsolutePath().normalize();
         if (Files.exists(dir.resolve("binding.toml"))) throw new IllegalArgumentException("there is a binding already: " + dir);
         Files.createDirectories(dir);
-        Files.writeString(dir.resolve("binding.toml"), NewBinding.toml(first, others));
+        Files.writeString(dir.resolve("binding.toml"), NewBinding.toml(first, others, Map.of()));
+        var made = new NewBinding(dir);
+        var needs = made.withoutBinding();
+        if (!needs.isEmpty()) Files.writeString(dir.resolve("binding.toml"), NewBinding.toml(first, others, needs));
         System.out.println("written: " + dir.resolve("binding.toml"));
-        new NewBinding(dir).imports().forEach((module, where) -> System.out.println("  imports " + module + ": " + where));
+        needs.forEach((name, version) -> System.out.println("  needs " + name + " " + version + " when it runs"));
+        made.imports().forEach((module, where) -> System.out.println("  imports " + module + ": " + where));
         System.out.println("Next: ts2jso learn " + dir + ", then ts2jso check " + dir);
         return 0;
     }

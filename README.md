@@ -16,11 +16,12 @@ Status, December 2026: it works for Cloudflare Workers and for ProseMirror, the 
 - Two runs give byte-identical output.
 - A real worker with three Durable Objects, Google sign-in, sealed tokens, quotas in SQL, hibernating WebSockets and alarms, 1,645 lines of TypeScript, was rewritten in Java on this binding alone. It passes the same 35 contract tests as the original, gives the same answers to 269 ordinary and odd requests, and carries on with the storage the original left. It is larger (70 KB compressed against 16 KB), uses about the same CPU time, and needs no JavaScript written by hand.
 
-**ProseMirror**, an ordinary npm library: four packages that import each other, and the small `orderedmap` below them, 4,213 lines of declarations.
+**ProseMirror**, an ordinary npm library in eleven packages that import each other, 4,843 lines of declarations. With them an editor can be written in Java: documents, the editor on the page, commands, key bindings, undo, input rules, lists.
 
-- 948 declarations and members: 878 generated as declared, 52 simplified, 18 left out, all of them private.
-- All 289 names exist in the real packages, and 45 Java tests run against them: building documents, changing them, plugins with their own state, HTML in and out, and an editor on a page (happy-dom) whose nodes are drawn by Java.
-- The patches for it are four small classes: whole numbers are `int`, three types keep their type parameter, and six declarations get a better type.
+- 1,097 declarations and members: 1,022 generated as declared, 57 simplified, 18 left out, all of them private.
+- All 360 names exist in the real packages, and 60 Java tests run against them: building documents, changing them, plugins with their own state, HTML in and out, commands of the library and of Java in one chain, and an editor on a page (happy-dom) whose nodes are drawn by Java.
+- The patches for it are short: whole numbers are `int`, three types keep their type parameter, and six declarations get a better type. Eight of the eleven packages needed nothing else.
+- A [whole editor](https://github.com/teavmfans/bindings/tree/main/examples/prosemirror-editor), with a toolbar, keys, undo and lists, is 120 lines of Java and 40 KB of JavaScript beside ProseMirror itself.
 
 ## What you get
 

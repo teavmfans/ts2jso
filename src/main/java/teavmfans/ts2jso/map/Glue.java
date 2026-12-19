@@ -20,7 +20,7 @@ final class Glue {
     }
 
     boolean isDirect(List<Arg> args, Read read) {
-        return read.glue() == null && args.stream().allMatch(a -> a.constant() == null && !isUnion(a.type()) && !decls.fillsMissing(a.type()));
+        return read.glue() == null && args.stream().allMatch(a -> a.constant() == null && !isUnion(a.type()) && !decls.fillsMissing(a.type()) && !(a.rest() && decls.isFunctor(a.type())));
     }
 
     boolean isUnion(JType t) { var d = decls.get(t); return d != null && d.kind() == DeclKind.UNION; }
@@ -54,7 +54,10 @@ final class Glue {
         return List.of(raw, m.body(result(read, raw.name() + "(" + String.join(", ", values) + ")", true)));
     }
 
-    static String rest(Arg a) { return a.type().equals(JType.JS) ? a.name() : JS + ".all(" + a.name() + ")"; }
+    String rest(Arg a) {
+        if (decls.isFunctor(a.type())) { decls.converted(a.type(), root); return JS + ".each(" + a.name() + ", f -> {" + root + ".Functions}.of(f))"; }
+        return a.type().equals(JType.JS) ? a.name() : JS + ".all(" + a.name() + ")";
+    }
 
     static String result(Read read, String call, boolean mayBeUndefined) {
         if (read.type().equals(JType.VOID)) return call + ";";

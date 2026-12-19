@@ -15,6 +15,8 @@ public final class BindingConfig extends BindingConfig_A {
     @JsonProperty("package") String pkg;
     /** Packages that this one imports and that import it back. Maven knows no circles, so they are in one artifact. */
     List<NpmPackage> together = List.of();
+    /** npm packages the library needs when it runs and that have no binding, by exact version. */
+    Map<String, String> npmDependencies = Map.of();
     String group = "io.github.teavmfans";
     String artifact;
     String description;
@@ -42,6 +44,9 @@ public final class BindingConfig extends BindingConfig_A {
     public List<NpmPackage> packages() {
         return Stream.concat(Stream.of(new NpmPackage().npm(npm).version(version).types(types).pkg(pkg)), together.stream()).toList();
     }
+
+    /** Everything the library needs when it runs, itself first. */
+    public List<NpmPackage> atRuntime() { return Stream.concat(packages().stream(), npmDependencies.entrySet().stream().map(e -> new NpmPackage().npm(e.getKey()).version(e.getValue()))).toList(); }
 
     public boolean allows(String reason) { return ALWAYS_ALLOWED.contains(reason) || allowed.contains(reason); }
 }

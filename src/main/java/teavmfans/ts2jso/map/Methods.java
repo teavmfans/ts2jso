@@ -12,9 +12,12 @@ final class Methods {
     final Decls decls;
     final Signatures signatures;
 
-    /** @param ts the declaration as written, when it is not simply the name and the signature */
-    record Sig(TFunction f, String doc, boolean certain, String ts) {
-        Sig(TFunction f, String doc, boolean certain) { this(f, doc, certain, null); }
+    /**
+     * @param ts the declaration as written, when it is not simply the name and the signature
+     * @param place what its nameless parts are called after, when that is not the method: the declared function type it has
+     */
+    record Sig(TFunction f, String doc, boolean certain, String ts, Place place) {
+        Sig(TFunction f, String doc, boolean certain) { this(f, doc, certain, null, null); }
     }
 
     Methods(MemberMap map) {
@@ -49,7 +52,7 @@ final class Methods {
         f.typeParams().stream().filter(p -> !with.containsKey(p.name())).forEach(p -> vars.put(p.name(), Names.variable(p.name())));
         var bare = new TFunction(List.of(), f.params(), f.returns(), false, false);
         var g = (TFunction) Subst.apply(bare, with);
-        var at = map.p.at(name).with(vars);
+        var at = (s.place != null ? s.place : map.p.at(name)).with(vars);
         var literal = literalAt >= 0 && literalAt < g.params().size() && isLiteral(g.params().get(literalAt)) ? literalAt : -1;
         var asName = decls.rules.javaName(own, id);
         var javaName = asName != null ? asName : Names.method(literal < 0 ? name : name + Names.cap(((TLiteral) x.norm(g.params().get(literal).type()).first()).value()));
