@@ -4,7 +4,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>io.github.teavmfans</groupId>
     <artifactId>teavmfans-ts2jso-runtime</artifactId>
-    <version>0.2</version>
+    <version>0.3-SNAPSHOT</version>
     <name>ts2jso runtime</name>
     <description>Helpers used by the TeaVM JSO bindings that ts2jso generates</description>
     <url>https://github.com/teavmfans/ts2jso</url>
