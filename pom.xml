@@ -68,7 +68,7 @@
         <dependency>
             <groupId>io.github.teavmfans</groupId>
             <artifactId>teavmfans-ts2jso-runtime</artifactId>
-            <version>0.2-SNAPSHOT</version>
+            <version>0.2</version>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -79,6 +79,10 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource><directory>src/main/resources</directory></resource>
+            <resource><directory>${project.basedir}</directory><includes><include>LICENSE</include></includes><targetPath>teavmfans/ts2jso</targetPath></resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

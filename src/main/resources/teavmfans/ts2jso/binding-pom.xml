@@ -44,6 +44,10 @@
         <dependency><groupId>io.github.teavmfans</groupId><artifactId>teavmfans-ts2jso-runtime</artifactId><version>@runtime@</version></dependency>@dependencies@
     </dependencies>
     <build>
+        <resources>
+            <resource><directory>src/main/resources</directory></resource>
+            <resource><directory>target/generated-resources/ts2jso</directory></resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>

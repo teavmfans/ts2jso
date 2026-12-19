@@ -4,7 +4,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>io.github.teavmfans</groupId>
     <artifactId>teavmfans-ts2jso-runtime</artifactId>
-    <version>0.2-SNAPSHOT</version>
+    <version>0.2</version>
     <name>ts2jso runtime</name>
     <description>Helpers used by the TeaVM JSO bindings that ts2jso generates</description>
     <url>https://github.com/teavmfans/ts2jso</url>
@@ -39,6 +39,10 @@
         <dependency><groupId>org.teavm</groupId><artifactId>teavm-jso-apis</artifactId><version>${teavm.version}</version></dependency>
     </dependencies>
     <build>
+        <resources>
+            <resource><directory>src/main/resources</directory></resource>
+            <resource><directory>${project.basedir}/..</directory><includes><include>LICENSE</include></includes><targetPath>META-INF</targetPath></resource>
+        </resources>
         <plugins>
             <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.14.0</version></plugin>
         </plugins>

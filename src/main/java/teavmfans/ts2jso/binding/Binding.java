@@ -7,7 +7,7 @@ import teavmfans.ts2jso.print.JavaPrinter;
 
 /** A binding project: the folder that holds what is specific to one library. */
 public final class Binding {
-    public static final String GENERATED = "target/generated-sources/ts2jso", VERSION = "0.1", RUNTIME = "0.2-SNAPSHOT";
+    public static final String GENERATED = "target/generated-sources/ts2jso", VERSION = "0.1", RUNTIME = "0.2";
     final Path dir;
     final BindingConfig config;
     final Lock lock;
@@ -85,6 +85,7 @@ public final class Binding {
             put(f, e.getValue());
         }
         try (var old = Files.walk(out)) { for (var f : old.filter(p -> Files.isRegularFile(p) && !keep.contains(p)).toList()) Files.delete(f); }
+        for (var e : Notices.of(config).entrySet()) put(dir.resolve(Notices.FOLDER).resolve(e.getKey()), e.getValue());
         put(dir.resolve("report.jsonl"), g.report().jsonl());
         put(dir.resolve("api.txt"), g.api());
         lock.npm(config.npm()).version(config.version()).integrity(g.integrity().get(config.npm())).generator(VERSION).patch(Digest.sha256(Digest.read(dir, "patch", "src/main/java"))).output(outputDigest(g.java()))
@@ -109,7 +110,8 @@ public final class Binding {
 
     /** What would be published: the Java, and which bindings it stands on. */
     public String outputDigest(SortedMap<String, String> java) throws IOException {
-        var all = Digest.read(dir, "src/main/java");
+        var all = Digest.read(dir, "src/main/java", "src/main/resources");
+        Notices.of(config).forEach((name, text) -> all.put("notice/" + name, text));
         for (var b : directs()) all.put("dependency/" + b.config().artifact(), b.next().version());
         java.forEach((name, text) -> all.put("generated/" + name, text));
         return Digest.sha256(all);

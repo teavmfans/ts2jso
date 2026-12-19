@@ -4,7 +4,7 @@
 
 [TeaVM](https://teavm.org) compiles Java to JavaScript and WebAssembly. Java code reaches JavaScript through [JSO](https://teavm.org/docs/runtime/jso.html) interfaces, and those are written by hand: TeaVM's own `jso-apis` module is 269 hand-written files, and every library outside it means writing more. Almost every JavaScript library already describes its API in a `.d.ts` file. ts2jso reads those files and writes the Java, the way `jextract` writes Java bindings from C headers.
 
-Status, December 2026: it works for Cloudflare Workers and for ProseMirror, the rich-text editor toolkit, and a Cloudflare Worker written in Java on the result is in production. The bindings are in [teavmfans/bindings](https://github.com/teavmfans/bindings), with snapshots on Maven Central; there is no release yet.
+Status, December 2026: it works for Cloudflare Workers and for ProseMirror, the rich-text editor toolkit, and a Cloudflare Worker written in Java on the result is in production. The bindings are in [teavmfans/bindings](https://github.com/teavmfans/bindings), on Maven Central: Cloudflare Workers as a release, ProseMirror as snapshots for now.
 
 ## What the first two libraries show
 
@@ -134,7 +134,6 @@ dev/ts2jso --help
 
 - Packages whose declarations are spread over several `.d.ts` files. Both libraries so far ship one file for each package.
 - TeaVM's WebAssembly GC backend. Everything here is for the JavaScript backend.
-- A release; only snapshots are published.
 
 ## Prior art
 
@@ -149,8 +148,8 @@ ts2jso stands on what these projects learned. None of them targets TeaVM.
 
 ## Roadmap
 
-1. A first release on Maven Central.
-2. ts2jso as an installed command.
+1. ts2jso as an installed command.
+2. A release of the ProseMirror bindings.
 3. Breadth: popular packages, with a published list of how much of each generates.
 4. TeaVM's WebAssembly GC backend.
 5. A large repository of bindings, one artifact per npm package. The measure of success: every JavaScript library that Scala.js and Kotlin/JS can use, available to Java, produced automatically.
