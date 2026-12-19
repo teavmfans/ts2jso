@@ -14,7 +14,7 @@ Status, December 2026: it works for its first library, `@cloudflare/workers-type
 - 1,657 Java files. `javac` compiles them at Java 21, and TeaVM accepts every one of their 11,696 methods.
 - In Cloudflare's own runtime, `workerd`, all 340 classes, functions and methods the binding names exist, and Java tests run inside a SQLite-backed Durable Object.
 - Two runs give byte-identical output.
-- A real worker with three Durable Objects, Google sign-in, sealed tokens, quotas in SQL, hibernating WebSockets and alarms, 1,645 lines of TypeScript, was rewritten in Java on this binding alone. It passes the same 34 contract tests as the original, in the same setup. It is larger (80 KB compressed against 16 KB) and needs no JavaScript written by hand.
+- A real worker with three Durable Objects, Google sign-in, sealed tokens, quotas in SQL, hibernating WebSockets and alarms, 1,645 lines of TypeScript, was rewritten in Java on this binding alone. It passes the same 35 contract tests as the original, gives the same answers to 269 ordinary and odd requests, and carries on with the storage the original left. It is larger (70 KB compressed against 16 KB), uses about the same CPU time, and needs no JavaScript written by hand.
 
 ## What you get
 
@@ -125,7 +125,6 @@ dev/ts2jso --help
 
 - Packages made of several `.d.ts` files that import each other, and types taken from other packages. `@cloudflare/workers-types` is one file that imports nothing.
 - TeaVM's WebAssembly GC backend. Everything here is for the JavaScript backend.
-- Speed of asynchronous calls: TeaVM starts a Java thread through a timer, which costs a timer tick for each call answered with a promise (about 15 ms on Windows).
 - A published release.
 
 ## Prior art
