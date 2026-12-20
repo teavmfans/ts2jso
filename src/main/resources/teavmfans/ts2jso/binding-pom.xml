@@ -85,16 +85,16 @@
                 <plugins>
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-javadoc-plugin</artifactId>
-                        <version>3.6.3</version>
-                        <configuration>
-                            <doclint>none</doclint>
-                            <additionalOptions>--no-fonts</additionalOptions>
-                        </configuration>
+                        <artifactId>maven-jar-plugin</artifactId>
+                        <version>3.4.2</version>
                         <executions>
                             <execution>
                                 <id>attach-javadocs</id>
                                 <goals><goal>jar</goal></goals>
+                                <configuration>
+                                    <classifier>javadoc</classifier>
+                                    <classesDirectory>${project.build.directory}/generated-docs</classesDirectory>
+                                </configuration>
                             </execution>
                         </executions>
                     </plugin>

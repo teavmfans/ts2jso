@@ -28,7 +28,7 @@ final class Statics {
         if (values.isEmpty()) return;
         if (s.isModule() && s.module().contains("*")) { values.forEach(v -> report.skip(v.id(), "wildcard-module", null, null)); return; }
         var top = s.jsPath().isEmpty();
-        var name = s.module() != null && top ? Names.cap(s.module()) : s.isGlobal() ? "Globals" : Names.type(Names.last(s));
+        var name = s.module() != null && top ? Names.cap(s.module()) : s.isGlobal() ? "Globals" : Names.type(Names.capital(Names.last(s)));
         var d = new JDecl().id(s.isGlobal() ? "(globals)" : s.isMain() ? s.path() + "(module)" : s.path() + " (functions)").kind(DeclKind.STATICS).isAbstract(true).pkg(top ? s.root() : Names.pkg(s.outer())).module(s.module());
         if (!top) d.jsName(s.jsPath().substring(0, s.jsPath().length() - 1));
         var absent = decls.rules.skipScope(d.id());

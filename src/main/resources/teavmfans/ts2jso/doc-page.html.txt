@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>@artifact@ @version@</title></head>
+<body>
+<h1>@artifact@ @version@</h1>
+<p>Java bindings for TeaVM, generated from the TypeScript declarations of @packages@.</p>
+<ul>
+<li>The documentation comments are in the sources jar of this artifact. A Java editor shows them from there.</li>
+<li>Every Java signature in one text file: <a href="https://github.com/teavmfans/bindings/blob/main/@folder@/api.txt">api.txt</a>. Examples: <a href="https://github.com/teavmfans/bindings/tree/main/@folder@/src/test/java">the tests</a>.</li>
+<li>How TypeScript becomes Java: <a href="https://github.com/teavmfans/ts2jso/blob/main/docs/mapping.md">ts2jso</a>.</li>
+</ul>
+</body>
+</html>

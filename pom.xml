@@ -6,7 +6,7 @@
 
     <groupId>io.github.teavmfans</groupId>
     <artifactId>teavmfans-ts2jso</artifactId>
-    <version>0.1-SNAPSHOT</version>
+    <version>0.1.0</version>
     <name>ts2jso</name>
     <description>Generates TeaVM JSO Java bindings from TypeScript declaration files</description>
 
@@ -22,6 +22,9 @@
         <compiler.plugin.version>3.14.0</compiler.plugin.version>
         <surefire.version>3.5.4</surefire.version>
         <exec.plugin.version>3.5.0</exec.plugin.version>
+        <apputils.version>1.2</apputils.version>
+        <shade.plugin.version>3.6.0</shade.plugin.version>
+        <jr.plugin.version>1.12.0</jr.plugin.version>
     </properties>
 
     <dependencies>
@@ -71,6 +74,11 @@
             <version>0.2</version>
         </dependency>
         <dependency>
+            <groupId>io.github.jarrunner</groupId>
+            <artifactId>jr-apputils</artifactId>
+            <version>${apputils.version}</version>
+        </dependency>
+        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>${junit.version}</version>
@@ -115,4 +123,83 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- The command as one executable that fetches its jar once and updates itself:
+               mvn -Djrexe -Djr.installDir=<folder> package     for this machine
+               mvn -Djrexe -Djr.source=url package              a release, in target/jr/release -->
+        <profile>
+            <id>jrexe</id>
+            <activation><property><name>jrexe</name></property></activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-shade-plugin</artifactId>
+                        <version>${shade.plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <phase>package</phase>
+                                <goals><goal>shade</goal></goals>
+                                <configuration>
+                                    <createDependencyReducedPom>false</createDependencyReducedPom>
+                                    <shadedArtifactAttached>true</shadedArtifactAttached>
+                                    <shadedClassifierName>shaded</shadedClassifierName>
+                                    <outputFile>${project.build.directory}/shade/ts2jso.jar</outputFile>
+                                    <filters>
+                                        <filter>
+                                            <artifact>*:*</artifact>
+                                            <excludes>
+                                                <exclude>META-INF/*.SF</exclude>
+                                                <exclude>META-INF/*.DSA</exclude>
+                                                <exclude>META-INF/*.RSA</exclude>
+                                                <exclude>META-INF/MANIFEST.MF</exclude>
+                                                <exclude>module-info.class</exclude>
+                                                <exclude>META-INF/versions/*/module-info.class</exclude>
+                                            </excludes>
+                                        </filter>
+                                    </filters>
+                                    <transformers>
+                                        <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer"><mainClass>${main.class}</mainClass></transformer>
+                                        <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                                        <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheLicenseResourceTransformer"/>
+                                    </transformers>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>io.github.jarrunner</groupId>
+                        <artifactId>jr-maven-plugin</artifactId>
+                        <version>${jr.plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>ts2jso</id>
+                                <goals><goal>exe</goal></goals>
+                                <configuration>
+                                    <name>ts2jso</name>
+                                    <appId>io.github.teavmfans:ts2jso</appId>
+                                    <jvmMode>dll</jvmMode>
+                                    <aot>true</aot>
+                                    <javaVersion>25+</javaVersion>
+                                    <!-- it compiles Java itself -->
+                                    <javaType>jdk</javaType>
+                                    <vmArgs><vmArg>--enable-native-access=ALL-UNNAMED</vmArg><vmArg>-Xlog:aot*=off</vmArg><vmArg>-XX:+UseSerialGC</vmArg><vmArg>-Xmx1500m</vmArg></vmArgs>
+                                    <jar>${project.build.directory}/shade/ts2jso.jar</jar>
+                                    <jarUrl>https://github.com/teavmfans/ts2jso/releases/download/v${project.version}/ts2jso.jar</jarUrl>
+                                    <updateUrl>https://github.com/teavmfans/ts2jso/releases/latest/download/ts2jso.update.json</updateUrl>
+                                    <releaseDirectory>${project.build.directory}/jr/release</releaseDirectory>
+                                    <icon>${project.basedir}/src/main/jr/ts2jso.ico</icon>
+                                    <companyName>teavmfans</companyName>
+                                    <supportName>teavmfans</supportName>
+                                    <supportUrl>https://github.com/teavmfans/ts2jso</supportUrl>
+                                    <supportIssues>https://github.com/teavmfans/ts2jso/issues</supportIssues>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

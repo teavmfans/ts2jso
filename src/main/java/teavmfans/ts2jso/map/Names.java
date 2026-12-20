@@ -32,6 +32,9 @@ public final class Names {
         return Arrays.stream(s.split("[^A-Za-z0-9]+")).filter(p -> !p.isEmpty()).map(p -> Character.toUpperCase(p.charAt(0)) + p.substring(1)).collect(Collectors.joining());
     }
 
+    /** A class next to the package of the same namespace: javac wants different names for them. */
+    static String capital(String s) { return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }
+
     static String constant(String value) {
         var id = value.replaceAll("([a-z0-9])([A-Z])", "$1_$2").replaceAll("[^A-Za-z0-9]+", "_").replaceAll("^_+|_+$", "").toUpperCase();
         return id.isEmpty() ? "EMPTY" : Character.isDigit(id.charAt(0)) ? "_" + id : id;

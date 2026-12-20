@@ -5,7 +5,7 @@ import module java.base;
 /** A library's global scope, a module or a namespace. {@code module} and {@code jsPath} say where its values live at run time, {@code root} in which Java package. */
 public final class Scope {
     /** @param name null for {@code import * as local} */
-    record Import(String module, String name) {}
+    record Import(String module, String name, boolean typeOnly) {}
 
     final Program program;
     final Scope parent;
@@ -75,7 +75,7 @@ public final class Scope {
         if (!seen.add(this)) return null;
         if (exports.local.containsKey(name)) return resolve(exports.local.get(name));
         var from = exports.passedOn.get(name);
-        if (from != null) return program.exported(from.module(), from.name(), seen);
+        if (from != null) return from.name() == null ? null : program.exported(from.module(), from.name(), seen);
         if (!exports.explicit && symbols.containsKey(name)) return symbols.get(name);
         return exports.stars.stream().map(m -> program.exported(m, name, seen)).filter(Objects::nonNull).findFirst().orElse(null);
     }

@@ -4,9 +4,9 @@
 
 [TeaVM](https://teavm.org) compiles Java to JavaScript and WebAssembly. Java code reaches JavaScript through [JSO](https://teavm.org/docs/runtime/jso.html) interfaces, and those are written by hand: TeaVM's own `jso-apis` module is 269 hand-written files, and every library outside it means writing more. Almost every JavaScript library already describes its API in a `.d.ts` file. ts2jso reads those files and writes the Java, the way `jextract` writes Java bindings from C headers.
 
-Status, December 2026: it works for Cloudflare Workers and for ProseMirror, the rich-text editor toolkit, and a Cloudflare Worker written in Java on the result is in production. The bindings are in [teavmfans/bindings](https://github.com/teavmfans/bindings), on Maven Central: Cloudflare Workers as a release, ProseMirror as snapshots for now.
+Status, December 2026: it works for Cloudflare Workers, for ProseMirror, the rich-text editor toolkit, and for Yjs, which lets several people edit one document, and a Cloudflare Worker written in Java on the result is in production. The bindings are in [teavmfans/bindings](https://github.com/teavmfans/bindings), on Maven Central: Cloudflare Workers as a release, the others as snapshots for now.
 
-## What the first two libraries show
+## What the first three libraries show
 
 **Cloudflare Workers.** `@cloudflare/workers-types` is 18,586 lines of declarations: classes, options objects, unions, overloads, streams, crypto, WebSockets, SQL, modules and a good deal of type arithmetic.
 
@@ -22,6 +22,12 @@ Status, December 2026: it works for Cloudflare Workers and for ProseMirror, the 
 - All 360 names exist in the real packages, and 60 Java tests run against them: building documents, changing them, plugins with their own state, HTML in and out, commands of the library and of Java in one chain, and an editor on a page (happy-dom) whose nodes are drawn by Java.
 - The patches for it are short: whole numbers are `int`, three types keep their type parameter, and six declarations get a better type. Eight of the eleven packages needed nothing else.
 - A [whole editor](https://github.com/teavmfans/bindings/tree/main/examples/prosemirror-editor), with a toolbar, keys, undo and lists, is 120 lines of Java and 40 KB of JavaScript beside ProseMirror itself.
+
+**Yjs**, a library written in JavaScript whose types are spread over 42 files that import each other, 3,600 lines.
+
+- 829 declarations and members: 744 generated as declared, 78 simplified, 7 left out.
+- All 368 names exist in the real library, and 17 Java tests run against it: text, lists, maps and XML that several documents edit apart and that end up the same, undo of one's own changes only, observers, and positions that stay with their text.
+- The class its documents are built on comes from another package; one line takes it in.
 
 ## What you get
 
@@ -132,7 +138,6 @@ dev/ts2jso --help
 
 ## Not done yet
 
-- Packages whose declarations are spread over several `.d.ts` files. Both libraries so far ship one file for each package.
 - TeaVM's WebAssembly GC backend. Everything here is for the JavaScript backend.
 
 ## Prior art
@@ -149,7 +154,7 @@ ts2jso stands on what these projects learned. None of them targets TeaVM.
 ## Roadmap
 
 1. ts2jso as an installed command.
-2. A release of the ProseMirror bindings.
+2. A release of the ProseMirror and Yjs bindings.
 3. Breadth: popular packages, with a published list of how much of each generates.
 4. TeaVM's WebAssembly GC backend.
 5. A large repository of bindings, one artifact per npm package. The measure of success: every JavaScript library that Scala.js and Kotlin/JS can use, available to Java, produced automatically.

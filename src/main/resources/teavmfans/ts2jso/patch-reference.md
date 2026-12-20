@@ -16,6 +16,7 @@ public final class Patch implements LibraryPatch {
   - `.keepTypeParams("T", "U")`: keep type parameters although TypeScript gives them a default.
   - `.noConstructor()`: declared as a class, but no such name exists at run time: no `new`, no `instanceof`.
   - `.runtimeName("crypto.DigestStream")`: where the class really is.
+  - `.events("DocEvents", "on", "once", "off")`: for a class whose events are told apart by a string, `on("update", listener)`. Gives `onUpdate(listener)`, `offUpdate(listener)` and so on, typed, for every name in the type `DocEvents`.
   - `.fractions()`: its numbers can have fractions, in a library with `p.wholeNumbers()`.
   - `.accept("why")`: looked at, fine as generated.
 - `p.member(id)`
@@ -25,6 +26,7 @@ public final class Patch implements LibraryPatch {
   - `.type("typescript")`: another type than the declared one, written in TypeScript; for a method the whole signature, `(task: () => void) => void`.
   - `.runtimeName("public")`: the real JavaScript name.
   - `.fractions()`: the same for one member.
+  - `.sameCallbacksAs("observe")`: its callback types are those of another method of the class, so that a listener given to `observe` can be given to `unobserve`.
   - `.accept("why")`: looked at, fine as generated.
 - `p.union(id)`
   - `.discriminant("kind")`: the property that tells the members apart.

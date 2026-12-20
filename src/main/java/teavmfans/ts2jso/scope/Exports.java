@@ -6,7 +6,8 @@ import teavmfans.ts2jso.ast.Modifier;
 
 /** What a module makes visible. One that has no export list and no default makes everything visible, as TypeScript has it. */
 final class Exports {
-    record From(String module, String name) {}
+    /** @param name null for the module as a whole */
+    record From(String module, String name, boolean typeOnly) {}
 
     /** Local name by exported name. */
     final Map<String, String> local = new LinkedHashMap<>();
@@ -22,13 +23,13 @@ final class Exports {
                 explicit = true;
                 e.specs().forEach(s -> {
                     var as = s.alias() == null ? s.name() : s.alias();
-                    if (e.from() != null) { passedOn.put(as, new From(e.from(), s.name())); return; }
+                    if (e.from() != null) { passedOn.put(as, new From(e.from(), s.name(), e.typeOnly() || s.typeOnly())); return; }
                     local.put(as, s.name());
                     if (e.typeOnly() || s.typeOnly()) typesOnly.add(s.name());
                 });
             }
             case DExportAssign a when a.isDefault() -> { explicit = true; local.put("default", a.name().trim()); }
-            case DExportStar s when s.name() == null -> stars.add(s.from());
+            case DExportStar s -> { if (s.name() == null) stars.add(s.from()); else passedOn.put(s.name(), new From(s.from(), null, false)); }
             default -> { if (d.mods().contains(Modifier.EXPORT) && d.name() != null) local.put(d.mods().contains(Modifier.DEFAULT) ? "default" : d.name(), d.name()); }
         }
     }

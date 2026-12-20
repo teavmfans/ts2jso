@@ -91,7 +91,7 @@ public final class Binding {
         lock.npm(config.npm()).version(config.version()).integrity(g.integrity().get(config.npm())).generator(VERSION).patch(Digest.sha256(Digest.read(dir, "patch", "src/main/java"))).output(outputDigest(g.java()))
                 .files(g.java().size());
         lock.together().clear();
-        config.together().forEach(p -> lock.together().put(p.npm() + " " + p.version(), g.integrity().get(p.npm())));
+        Stream.concat(config.together().stream(), config.inlined().stream()).forEach(p -> lock.together().put(p.npm() + " " + p.version(), g.integrity().get(p.npm())));
         lock.dependencies().clear();
         for (var b : directs()) lock.dependencies().put(b.config().artifact(), b.version());
         save();
@@ -100,6 +100,7 @@ public final class Binding {
     public void save() throws IOException {
         put(lockFile(), Json.pretty(lock));
         put(dir.resolve("pom.xml"), Pom.text(this));
+        put(dir.resolve(DocPage.FILE), DocPage.text(this));
     }
 
     /** Takes a score as the one to keep to. */

@@ -35,7 +35,9 @@ public final class Gen {
     }
 
     /** Packages by name and text, what others import first; the last one is the one the run is for, and its Java package is t. */
-    Gen(LibraryPatch patch, String... npmAndText) {
+    Gen(LibraryPatch patch, String... npmAndText) { this(patch, libraries(npmAndText)); }
+
+    static List<Library> libraries(String... npmAndText) {
         var libraries = new ArrayList<Library>();
         for (var i = 0; i < npmAndText.length; i += 2) {
             var parsed = DtsParser.parse(npmAndText[i] + ".d.ts", npmAndText[i + 1]);
@@ -43,6 +45,11 @@ public final class Gen {
             var last = i == npmAndText.length - 2;
             libraries.add(new Library(npmAndText[i], last ? "t" : npmAndText[i].replace('-', '_'), npmAndText[i], last, parsed.decls()));
         }
+        return libraries;
+    }
+
+    /** The last library is the one the run is for, and its Java package is t. */
+    Gen(LibraryPatch patch, List<Library> libraries) {
         var patcher = new Patcher(new Ids(List.of(libraries.getLast())));
         patch.apply(patcher);
         rules = patcher.rules();

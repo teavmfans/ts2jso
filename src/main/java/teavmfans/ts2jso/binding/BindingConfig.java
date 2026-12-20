@@ -17,6 +17,8 @@ public final class BindingConfig extends BindingConfig_A {
     List<NpmPackage> together = List.of();
     /** npm packages the library needs when it runs and that have no binding, by exact version. */
     Map<String, String> npmDependencies = Map.of();
+    /** Modules of those packages whose declarations are taken into this binding, because the library's own classes are built on them: "lib0/observable". */
+    List<String> inline = List.of();
     String group = "io.github.teavmfans";
     String artifact;
     String description;
@@ -47,6 +49,14 @@ public final class BindingConfig extends BindingConfig_A {
 
     /** Everything the library needs when it runs, itself first. */
     public List<NpmPackage> atRuntime() { return Stream.concat(packages().stream(), npmDependencies.entrySet().stream().map(e -> new NpmPackage().npm(e.getKey()).version(e.getValue()))).toList(); }
+
+    /** The packages {@link #inline} is about, each once. */
+    List<NpmPackage> inlined() {
+        return inline.stream().map(Npm::packageOf).distinct().map(n -> {
+            if (!npmDependencies.containsKey(n)) throw new IllegalArgumentException("inline in binding.toml names a module of " + n + ", which is not under npmDependencies with its version");
+            return new NpmPackage().npm(n).version(npmDependencies.get(n));
+        }).toList();
+    }
 
     public boolean allows(String reason) { return ALWAYS_ALLOWED.contains(reason) || allowed.contains(reason); }
 }

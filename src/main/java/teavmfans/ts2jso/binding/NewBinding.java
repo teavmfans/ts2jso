@@ -1,8 +1,7 @@
 package teavmfans.ts2jso.binding;
 
 import module java.base;
-import teavmfans.ts2jso.parse.DtsParser;
-import teavmfans.ts2jso.scope.Library;
+import teavmfans.ts2jso.scope.*;
 
 /** What a new binding project starts with. */
 public final class NewBinding {
@@ -26,7 +25,7 @@ public final class NewBinding {
         var b = new Binding(dir);
         var out = new TreeMap<String, String>();
         for (var p : b.config().packages()) {
-            var decls = DtsParser.parse(Npm.get(p.npm(), p.version(), null).folder().resolve(p.types())).decls();
+            var decls = Bundle.read(p.npm(), Npm.get(p.npm(), p.version(), null).folder().resolve(p.types()), Map.of());
             for (var module : Library.of(null, decls).imports()) out.put(module, where(b, Npm.packageOf(module)));
         }
         return out;

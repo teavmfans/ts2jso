@@ -2,6 +2,7 @@ package teavmfans.ts2jso.binding;
 
 import module java.base;
 import module java.net.http;
+import com.fasterxml.jackson.databind.JsonNode;
 
 /** npm packages by exact version, checked against npm's own hash and kept in ~/teavmfans/ts2jso/npm. */
 public final class Npm {
@@ -36,9 +37,32 @@ public final class Npm {
         var at = spec.lastIndexOf('@');
         var name = at > 0 ? spec.substring(0, at) : spec;
         var about = Json.tree(new String(fetch("https://registry.npmjs.org/" + name.replace("/", "%2f") + "/" + (at > 0 ? spec.substring(at + 1) : "latest")), StandardCharsets.UTF_8));
-        var types = about.path("types").asText(about.path("typings").asText(""));
-        if (types.isEmpty()) throw new IOException(name + " says nowhere in its package.json where its TypeScript declarations are");
-        return new NpmPackage().npm(name).version(about.path("version").asText()).types(types.replaceFirst("^\\./", "")).pkg("teavmfans.ts." + part(name));
+        var types = types(about, ".");
+        if (types == null) throw new IOException(name + " says nowhere in its package.json where its TypeScript declarations are");
+        return new NpmPackage().npm(name).version(about.path("version").asText()).types(types).pkg("teavmfans.ts." + part(name));
+    }
+
+    /** The declaration file of one module of a package on disk: {@code .} for the package itself, {@code ./observable} for another. */
+    static String types(Path folder, String module) throws IOException {
+        var found = types(Json.tree(Files.readString(folder.resolve("package.json"))), module);
+        if (found != null) return found;
+        var plain = module.equals(".") ? "index.d.ts" : module.substring(2) + ".d.ts";
+        if (!Files.exists(folder.resolve(plain))) throw new IOException("no TypeScript declarations for " + module + " in " + folder.getFileName());
+        return plain;
+    }
+
+    static String types(JsonNode about, String module) {
+        var exports = about.path("exports");
+        var found = module.equals(".") ? about.path("types").asText(about.path("typings").asText(null)) : null;
+        if (found == null) found = typesIn(exports.path(module));
+        if (found == null && module.equals(".") && exports.properties().stream().noneMatch(e -> e.getKey().startsWith("."))) found = typesIn(exports);
+        return found == null ? null : found.replaceFirst("^\\./", "");
+    }
+
+    /** An entry under "exports" is a file, or a choice by how the module is loaded, and that again. */
+    static String typesIn(JsonNode n) {
+        if (n.isTextual()) return n.asText().matches(".*\\.d\\.[cm]?ts") ? n.asText() : null;
+        return Stream.concat(Stream.of("types", "import", "default"), n.properties().stream().map(Map.Entry::getKey)).filter(n::has).map(k -> typesIn(n.get(k))).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
     /** A package name as part of a Java or Maven name. */

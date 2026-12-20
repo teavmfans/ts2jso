@@ -273,6 +273,24 @@ A type imported from a package that has a binding of its own, in a folder beside
 
 Packages that import each other in a circle share one artifact, each with its own Java package, because Maven knows no circles: `[[together]]` in `binding.toml`.
 
+## A package in several files
+
+Many packages, above all those written in JavaScript with types made from it, have one `.d.ts` file for each source file. ts2jso reads them from the main file on and joins them into one before anything else happens: what the main file hands out, and whatever that needs, however many files pass it on. The rest of this page then holds as it stands.
+
+- Everything that is used is there; a declaration that nothing reachable needs is left out.
+- A name that two files use for different things keeps it once and gets a number the second time, `Options$1`. The same when a package has a class `Text` and somewhere means the browser's `Text`.
+- `export * as tools from "./tools.js"` becomes a namespace, `Tools`.
+
+A class can be built on one of another package that has no binding. Without it, its methods would be missing: `Doc` in `yjs` has `on` and `off` from `lib0`. `inline = ["lib0/observable"]` in `binding.toml` takes that module's declarations in.
+
+## Events told apart by a string
+
+```typescript
+on<Name extends keyof DocEvents>(name: Name, listener: DocEvents[Name]): void
+```
+
+Java has no type that depends on the value of a string, so the general method takes any object. One line in a patch, `p.type("Doc").events("DocEvents", "on", "off")`, adds a method for each event, whose lambda has the right parameters: `doc.onUpdate((update, origin, doc, transaction) -> ...)`. `offUpdate` takes the same listener away again.
+
 ## The browser's types
 
 `Element`, `Document`, `KeyboardEvent` and the rest are TeaVM's own wrappers from `teavm-jso-apis`. Where TeaVM has no wrapper yet, the nearest one is used and the report says `nearest-lib-type`: a `ClipboardEvent` is an `Event`. A package may have a `Node` of its own beside the browser's; the two are never mixed up.

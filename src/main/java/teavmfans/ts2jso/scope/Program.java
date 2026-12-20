@@ -82,9 +82,9 @@ public final class Program {
                 case DVar v -> scope.symbol(v.name()).decls.add(v);
                 case DEnum e -> scope.symbol(e.name()).decls.add(e);
                 case DImport i -> {
-                    if (i.name() != null) scope.imports.put(i.name(), new Scope.Import(i.module(), "default"));
-                    if (i.namespaceName() != null) scope.imports.put(i.namespaceName(), new Scope.Import(i.module(), null));
-                    i.named().forEach(s -> scope.imports.put(s.alias() == null ? s.name() : s.alias(), new Scope.Import(i.module(), s.name())));
+                    if (i.name() != null) scope.imports.put(i.name(), new Scope.Import(i.module(), "default", i.typeOnly()));
+                    if (i.namespaceName() != null) scope.imports.put(i.namespaceName(), new Scope.Import(i.module(), null, i.typeOnly()));
+                    i.named().forEach(s -> scope.imports.put(s.alias() == null ? s.name() : s.alias(), new Scope.Import(i.module(), s.name(), i.typeOnly() || s.typeOnly())));
                 }
                 case DExport _, DImportEquals _, DExportStar _, DExportAsNamespace _ -> {}
             }

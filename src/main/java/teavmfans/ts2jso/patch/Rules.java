@@ -7,7 +7,7 @@ public final class Rules {
     final Map<String, Map<String, String>> byVerb = new TreeMap<>();
     final Set<String> used = new HashSet<>();
 
-    public static final String NAME = "javaName", SKIP = "skip", TYPE = "type", INT = "asInt", KEEP = "keepTypeParams", TAG = "discriminant", NO_CONSTRUCTOR = "noConstructor", RUNTIME_NAME = "runtimeName", ABSENT = "absent-at-runtime", ACCEPT = "accept", WHOLE = "wholeNumbers", FRACTIONS = "fractions";
+    public static final String NAME = "javaName", SKIP = "skip", TYPE = "type", INT = "asInt", KEEP = "keepTypeParams", TAG = "discriminant", NO_CONSTRUCTOR = "noConstructor", RUNTIME_NAME = "runtimeName", ABSENT = "absent-at-runtime", ACCEPT = "accept", WHOLE = "wholeNumbers", FRACTIONS = "fractions", EVENTS = "events", CALLBACKS = "sameCallbacksAs";
 
     /** Rules that belong to the binding of another package. They hold there and are checked there. */
     final Set<String> foreign = new HashSet<>();
@@ -65,6 +65,10 @@ public final class Rules {
         return Arrays.stream(ids).filter(id -> get(FRACTIONS, id) != null).count() == 0;
     }
 
+    public String callbacksOf(String overload, String member) { return get(CALLBACKS, overload, member); }
+
+    /** The type that lists the events of a class, and after it the methods that take them; empty when there is none. */
+    public List<String> events(String id) { var v = get(EVENTS, id); return v == null ? List.of() : List.of(v.split(" ")); }
     public boolean noConstructor(String id) { return get(NO_CONSTRUCTOR, id) != null || isAbsent(id); }
     public String tag(String id) { return get(TAG, id); }
 

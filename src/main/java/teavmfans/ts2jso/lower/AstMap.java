@@ -47,6 +47,24 @@ public final class AstMap {
         };
     }
 
+    /** The same for a declaration, and for those inside a namespace or a module. */
+    public static TsDecl decl(TsDecl d, UnaryOperator<TsType> f) {
+        return switch (d) {
+            case DInterface i -> new DInterface(i.doc(), i.mods(), i.line(), i.name(), typeParams(i.typeParams(), f), all(i.heritage(), f), members(i.members(), f));
+            case DClass k -> new DClass(k.doc(), k.mods(), k.line(), k.name(), typeParams(k.typeParams(), f), one(k.superClass(), f), all(k.implementsTypes(), f), members(k.members(), f));
+            case DTypeAlias a -> new DTypeAlias(a.doc(), a.mods(), a.line(), a.name(), typeParams(a.typeParams(), f), one(a.type(), f));
+            case DFunction x -> new DFunction(x.doc(), x.mods(), x.line(), x.name(), (TFunction) f.apply(x.sig()));
+            case DVar v -> new DVar(v.doc(), v.mods(), v.line(), v.name(), v.kind(), one(v.type(), f), v.init());
+            case DNamespace n -> new DNamespace(n.doc(), n.mods(), n.line(), n.name(), decls(n.body(), f));
+            case DModule m -> new DModule(m.doc(), m.mods(), m.line(), m.name(), m.body() == null ? null : decls(m.body(), f));
+            case DGlobal g -> new DGlobal(g.doc(), g.mods(), g.line(), g.name(), decls(g.body(), f));
+            default -> d;
+        };
+    }
+
+    static List<TsDecl> decls(List<TsDecl> ds, UnaryOperator<TsType> f) { return ds.stream().map(d -> decl(d, f)).toList(); }
+    static List<TsMember> members(List<TsMember> ms, UnaryOperator<TsType> f) { return ms.stream().map(m -> member(m, f)).toList(); }
+
     public static List<TypeParam> typeParams(List<TypeParam> ps, UnaryOperator<TsType> f) {
         return ps.stream().map(p -> new TypeParam(p.mods(), p.name(), one(p.constraint(), f), one(p.defaultType(), f))).toList();
     }

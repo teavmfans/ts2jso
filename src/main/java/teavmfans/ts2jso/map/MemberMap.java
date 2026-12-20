@@ -37,6 +37,8 @@ final class MemberMap {
         if (!parts.hiddenConstructor) methods.constructors(parts.constructors);
         members(parts.instance, Glue.Target.OBJECT);
         members(parts.statics, Glue.Target.CLASS);
+        var events = decls.rules.events(d.id());
+        if (!events.isEmpty()) methods.events(events.getFirst(), events.subList(1, events.size()));
     }
 
     void members(List<TsMember> ms, Glue.Target target) {

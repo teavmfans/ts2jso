@@ -22,6 +22,12 @@ public final class TypePatch {
     /** Where the class really is when that is not its own name: {@code crypto.DigestStream}. */
     public TypePatch runtimeName(String path) { return put(Rules.RUNTIME_NAME, path); }
 
+    /**
+     * Typed methods for events that are told apart by a string: {@code events("DocEvents", "on", "off")} gives {@code onUpdate(listener)} and
+     * {@code offUpdate(listener)} for {@code on("update", listener)}, for every name in the type {@code DocEvents}.
+     */
+    public TypePatch events(String list, String... methods) { return put(Rules.EVENTS, list + " " + String.join(" ", methods)); }
+
     /** Its numbers can have fractions, in a library whose numbers are otherwise whole. */
     public TypePatch fractions() { return put(Rules.FRACTIONS, "true"); }
     /** The report's remark on this declaration was looked at, and what was generated is fine as it is. */

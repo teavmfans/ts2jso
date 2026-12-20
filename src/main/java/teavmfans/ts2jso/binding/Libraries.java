@@ -41,10 +41,11 @@ final class Libraries {
         var read = new ArrayList<Library>();
         var integrity = new LinkedHashMap<String, String>();
         var unmatched = new ArrayList<String>();
+        var inline = inline(b, integrity);
         for (var p : b.config().packages()) {
             var pack = Npm.get(p.npm(), p.version(), b.knownIntegrity(p));
             integrity.put(p.npm(), pack.integrity());
-            var decls = read(pack.folder().resolve(p.types()), p.npm());
+            var decls = Bundle.read(p.npm(), pack.folder().resolve(p.types()), inline);
             read.add(library(b, p, read.isEmpty() ? overridden(b, decls, unmatched) : decls));
         }
         var patcher = PatchLoader.load(b.dir().resolve("patch"), b.dir().resolve("target/patch-classes"), new Ids(read));
@@ -59,6 +60,17 @@ final class Libraries {
         open.pop();
         var out = new Loaded(b, libraries, patcher, unmatched, integrity, direct.values());
         all.put(b.dir(), out);
+        return out;
+    }
+
+    /** The declaration files of the modules a binding takes in from packages that have no binding. */
+    static Map<String, Path> inline(Binding b, Map<String, String> integrity) throws IOException {
+        var out = new TreeMap<String, Path>();
+        for (var p : b.config().inlined()) {
+            var pack = Npm.get(p.npm(), p.version(), b.knownIntegrity(p));
+            integrity.put(p.npm(), pack.integrity());
+            for (var m : b.config().inline()) if (Npm.packageOf(m).equals(p.npm())) out.put(m, pack.folder().resolve(Npm.types(pack.folder(), m.equals(p.npm()) ? "." : "." + m.substring(p.npm().length()))));
+        }
         return out;
     }
 
