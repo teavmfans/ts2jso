@@ -29,6 +29,8 @@ Status, December 2026: it works for Cloudflare Workers, for ProseMirror, the ric
 - All 368 names exist in the real library, and 17 Java tests run against it: text, lists, maps and XML that several documents edit apart and that end up the same, undo of one's own changes only, observers, and positions that stay with their text.
 - The class its documents are built on comes from another package; one line takes it in.
 
+**JavaScript or WebAssembly.** The same bindings work with both of TeaVM's web backends. Its WebAssembly GC backend accepts every generated method of all twelve bindings, Cloudflare's 12,500 among them, and the Java tests of Yjs and of ProseMirror, 72 in all, pass there as they do in JavaScript. The one exception is named under [Known gap](#known-gap).
+
 ## What you get
 
 ```java
@@ -79,7 +81,7 @@ ts2jso check <folder>     # generate, compile, run; says GOOD or what is wrong
 ts2jso version <folder>   # the Maven version: <npm version>-<revision>
 ```
 
-`check` is the one command that says whether a binding is good: the generation runs and repeats itself exactly, `javac` and TeaVM accept all of it, every name exists in the real runtime, the tests pass, and the score is not worse than last time.
+`check` is the one command that says whether a binding is good: the generation runs and repeats itself exactly, `javac` and TeaVM accept all of it, every name exists in the real runtime, the tests pass, and the score is not worse than last time. With `webassembly = true` in `binding.toml` the tests run a second time as WebAssembly.
 
 A package that imports another one's types uses the binding of that package, from the folder beside it. The run makes the neighbour again and compares: the names must be exactly those the neighbour's own check passed. Packages that import each other in a circle share one artifact.
 
@@ -136,9 +138,9 @@ dev/ts2jso --help
 
 `ts2jso parse` reads any `.d.ts` file or folder and reports what it found. The parser reads 2,394 real-world files (1.17 million lines, TypeScript's own `lib.*.d.ts` among them) without an error.
 
-## Not done yet
+## Known gap
 
-- TeaVM's WebAssembly GC backend. Everything here is for the JavaScript backend.
+- In TeaVM's WebAssembly backend, a function that came from JavaScript cannot be given back to it: ProseMirror's `chainCommands(deleteSelection(), ...)` fails there. The fault is in TeaVM's loader; with the JavaScript backend it works.
 
 ## Prior art
 
@@ -156,8 +158,7 @@ ts2jso stands on what these projects learned. None of them targets TeaVM.
 1. ts2jso as an installed command.
 2. A release of the ProseMirror and Yjs bindings.
 3. Breadth: popular packages, with a published list of how much of each generates.
-4. TeaVM's WebAssembly GC backend.
-5. A large repository of bindings, one artifact per npm package. The measure of success: every JavaScript library that Scala.js and Kotlin/JS can use, available to Java, produced automatically.
+4. A large repository of bindings, one artifact per npm package. The measure of success: every JavaScript library that Scala.js and Kotlin/JS can use, available to Java, produced automatically.
 
 ## Licence
 

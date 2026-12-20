@@ -91,13 +91,14 @@ public final class Check {
         var errors = JavaBuild.compile(JavaBuild.sources(folder.resolve("java")), folder.resolve("classes"), path(classes), 21, null);
         if (errors.isEmpty()) errors = TeaVmBuild.compile(Probe.MAIN, classes(folder.resolve("classes"), classes), folder, "probe.js");
         step("TeaVM", probe.calls + " methods accepted", errors);
+        if (b.config().webassembly() && errors.isEmpty()) step("TeaVM, WebAssembly", probe.calls + " methods accepted", TeaVmBuild.compile(Probe.MAIN, classes(folder.resolve("classes"), classes), folder, "probe.wasm"));
     }
 
     void runtime() throws Exception {
         if (b.config().runtime().equals("none")) return;
         var folder = work.resolve("run");
         Files.createDirectories(folder);
-        var tests = tests(folder);
+        var tests = tests(folder, "tests.js");
         if (tests < 0) return;
         var answer = TestRuntime.of(b.config(), folder, packages(g)).run(Conformance.questions(g), tests > 0);
         var missing = new ArrayList<String>();
@@ -105,9 +106,26 @@ public final class Check {
         var asked = answer.path("asked").asInt();
         step("conformance", asked + "/" + asked + " names exist in " + b.config().runtime(), missing);
         score.conformance(asked - missing.size());
+        score.tests(tests == 0 ? 0 : passed("tests", tests, answer));
+        if (tests > 0 && b.config().webassembly()) webAssembly();
+    }
+
+    /** The same tests with TeaVM's WebAssembly backend. */
+    void webAssembly() throws Exception {
+        if (!b.config().runtime().equals("bun")) throw new IllegalArgumentException("webassembly in binding.toml needs runtime = \"bun\"");
+        var folder = work.resolve("run-wasm");
+        Files.createDirectories(folder);
+        var tests = tests(folder, "tests.wasm");
+        if (tests < 0) return;
+        TeaVmBuild.loader(folder.resolve("runtime.js"));
+        write(folder.resolve("tests.js"), TestRuntime.resource("tests-wasm.js.txt"));
+        passed("tests, WebAssembly", tests, TestRuntime.of(b.config(), folder, packages(g)).run("[]", true));
+    }
+
+    int passed(String name, int tests, JsonNode answer) {
         var lines = answer.path("tests").asText().lines().toList();
-        if (tests > 0) step("tests", lines.size() + "/" + tests, Stream.concat(lines.stream().filter(l -> !l.startsWith("ok")), lines.size() == tests ? Stream.empty() : Stream.of("only " + lines.size() + " of " + tests + " tests ran")).toList());
-        score.tests((int) lines.stream().filter(l -> l.startsWith("ok")).count());
+        step(name, lines.size() + "/" + tests, Stream.concat(lines.stream().filter(l -> !l.startsWith("ok")), lines.size() == tests ? Stream.empty() : Stream.of("only " + lines.size() + " of " + tests + " tests ran")).toList());
+        return (int) lines.stream().filter(l -> l.startsWith("ok")).count();
     }
 
     static List<NpmPackage> packages(Generation g) { return Stream.concat(g.packages().stream(), g.dependencies().stream().flatMap(d -> d.binding().config().atRuntime().stream())).toList(); }
@@ -127,8 +145,8 @@ public final class Check {
         return absent;
     }
 
-    /** Compiles src/test/java to tests.js; the number of tests, or -1 when that failed. */
-    int tests(Path folder) throws Exception {
+    /** Compiles src/test/java to one file; the number of tests, or -1 when that failed. */
+    int tests(Path folder, String file) throws Exception {
         var sources = JavaBuild.sources(b.dir().resolve("src/test/java"));
         if (sources.isEmpty()) return 0;
         var out = folder.resolve("classes");
@@ -138,10 +156,10 @@ public final class Check {
             var found = TestMain.find(out, path);
             write(folder.resolve("java/TestMain.java"), TestMain.source(found));
             errors = JavaBuild.compile(List.of(folder.resolve("java/TestMain.java")), out, out + File.pathSeparator + path, 25, null);
-            if (errors.isEmpty()) errors = TeaVmBuild.compile(TestMain.MAIN, classes(out, classes), folder, "tests.js");
+            if (errors.isEmpty()) errors = TeaVmBuild.compile(TestMain.MAIN, classes(out, classes), folder, file);
             if (errors.isEmpty()) return found.size();
         }
-        step("tests", "", errors);
+        step(file, "", errors);
         return -1;
     }
 

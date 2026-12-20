@@ -12,7 +12,7 @@ public final class NewBinding {
     public static String toml(NpmPackage first, List<NpmPackage> together, Map<String, String> npmDependencies) {
         var out = new StringBuilder("# The TypeScript declarations of " + first.npm() + " as TeaVM bindings.\n" + lines(first)
                 + "artifact = \"teavmfans-ts-" + Npm.part(first.npm()) + "\"\n\n# The AI step runs only when something is open (auto), never, or on request.\ncuration = \"auto\"\nallowed = []\n\n"
-                + "# Where the checks run: bun, by exact version, with the real library.\nruntime = \"bun\"\nruntimeVersion = \"1.5.0\"\n");
+                + "# Where the checks run: bun, by exact version, with the real library.\nruntime = \"bun\"\nruntimeVersion = \"1.5.0\"\n\n# The same tests once more with TeaVM's WebAssembly backend.\nwebassembly = true\n");
         if (!npmDependencies.isEmpty()) out.append("\n# What the library needs when it runs and has no binding.\nnpmDependencies = { " + npmDependencies.entrySet().stream().map(e -> "\"" + e.getKey() + "\" = \"" + e.getValue() + "\"").collect(Collectors.joining(", ")) + " }\n");
         for (var t : together) out.append("\n# Imports this package and is imported by it.\n[[together]]\n").append(lines(t));
         return out.toString();

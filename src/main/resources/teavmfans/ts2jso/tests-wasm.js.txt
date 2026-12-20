@@ -1,0 +1,8 @@
+import { load } from "./runtime.js";
+import { readFileSync } from "node:fs";
+
+// The harness asks for the tests as it does in JavaScript; TeaVM's loader brings in the npm modules by their names.
+export async function run(state, env) {
+  const teavm = await load(readFileSync(new URL("./tests.wasm", import.meta.url)));
+  return teavm.exports.run(state, env);
+}

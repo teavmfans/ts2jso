@@ -1,6 +1,6 @@
 # How TypeScript becomes Java
 
-What ts2jso writes for each form of TypeScript declaration, for TeaVM's JavaScript backend. Every example on this page is run by ts2jso's own tests: the Java lines shown are lines of the generated files.
+What ts2jso writes for each form of TypeScript declaration, for TeaVM's JavaScript backend; its WebAssembly GC backend takes the same files. Every example on this page is run by ts2jso's own tests: the Java lines shown are lines of the generated files.
 
 Four rules lie behind all of it:
 

@@ -33,6 +33,8 @@ public final class BindingConfig extends BindingConfig_A {
     String runtimeVersion;
     /** bun only: the version of happy-dom that plays the browser in the tests; none when the library needs no document. */
     String happyDomVersion;
+    /** bun only: run everything a second time with TeaVM's WebAssembly backend. */
+    Boolean webassembly = false;
     String compatibilityDate;
     List<String> compatibilityFlags = List.of();
     /** Names the test runtime lacks although the real service has them; not asked for. */
