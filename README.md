@@ -126,6 +126,13 @@ These come from the projects that did this before for other languages, and from 
 
 *Application code uses the curated layer, which overlays the generated one. Generating again for a new version of the library rewrites only the generated layer.*
 
+## Install
+
+ts2jso needs a JDK 25 or newer, not only a JRE: it compiles Java itself.
+
+- Windows: `curl.exe -fLo ts2jso.exe https://github.com/teavmfans/ts2jso/releases/latest/download/ts2jso.exe`, then `.\ts2jso.exe install`. It puts itself on your PATH, fetches its jar on the first run and updates itself with `ts2jso update`.
+- Any system: download `ts2jso.jar` from the [latest release](https://github.com/teavmfans/ts2jso/releases/latest) and run `java -jar ts2jso.jar`.
+
 ## Build it
 
 Requires JDK 25 and Maven.
@@ -155,10 +162,9 @@ ts2jso stands on what these projects learned. None of them targets TeaVM.
 
 ## Roadmap
 
-1. ts2jso as an installed command.
-2. A release of the ProseMirror and Yjs bindings.
-3. Breadth: popular packages, with a published list of how much of each generates.
-4. A large repository of bindings, one artifact per npm package. The measure of success: every JavaScript library that Scala.js and Kotlin/JS can use, available to Java, produced automatically.
+1. A release of the ProseMirror and Yjs bindings.
+2. Breadth: popular packages, with a published list of how much of each generates.
+3. A large repository of bindings, one artifact per npm package. The measure of success: every JavaScript library that Scala.js and Kotlin/JS can use, available to Java, produced automatically.
 
 ## Licence
 
